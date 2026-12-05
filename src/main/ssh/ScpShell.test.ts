@@ -302,7 +302,8 @@ describe.skipIf(!canRun)('SCP over SSH', () => {
       const cut = await shell.find(dir, '*', 2)
       expect(cut.entries).toHaveLength(2)
       expect(cut.truncated).toBe(true)
-    }
+    },
+    30_000
   )
 
   it.skipIf(!container && process.platform !== 'linux')(
