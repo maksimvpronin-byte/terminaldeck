@@ -1,7 +1,9 @@
 import type { AuthDefaults, AuthMethod } from '../../../shared/types'
 import type { AuthFieldsState, CredentialSource } from '../../../shared/authFields'
+import type { SavedSecretTarget } from '../../../shared/savedSecret'
 import { useT, type Translate } from '../i18n'
 import Hint from './Hint'
+import PasswordInput from './PasswordInput'
 
 /**
  * The words that differ between the three places this is used. The controls do
@@ -30,6 +32,7 @@ interface Props {
   state: AuthFieldsState
   /** A credential typed in now, which has not been saved yet. */
   secret: string
+  savedSecret: SavedSecretTarget
   onSecret: (value: string) => void
   /** Whether saving should drop the credential this item holds. */
   forgetSecret: boolean
@@ -75,6 +78,7 @@ export default function AuthFields({
   set,
   state,
   secret,
+  savedSecret,
   onSecret,
   forgetSecret,
   onForgetSecret,
@@ -113,6 +117,8 @@ export default function AuthFields({
       ? [...methods, value.authMethod]
       : methods
 
+  const revealTarget = ownSecret && !forgetSecret ? savedSecret : undefined
+
   return (
     <>
       <label>
@@ -130,10 +136,12 @@ export default function AuthFields({
       </label>
 
       {shownMethod === 'password' && (
-        <label>
-          {t('Password')} {words.secretHint}
-          <input type="password" value={secret} onChange={(e) => onSecret(e.target.value)} />
-        </label>
+        <PasswordInput
+          label={`${t('Password')} ${words.secretHint}`}
+          savedSecret={revealTarget}
+          value={secret}
+          onChange={(e) => onSecret(e.target.value)}
+        />
       )}
 
       {shownMethod === 'privateKey' && (
@@ -147,10 +155,12 @@ export default function AuthFields({
               {t('Browse…')}
             </button>
           </div>
-          <label>
-            {t('Passphrase')} {words.secretHint}
-            <input type="password" value={secret} onChange={(e) => onSecret(e.target.value)} />
-          </label>
+          <PasswordInput
+            label={`${t('Passphrase')} ${words.secretHint}`}
+            savedSecret={revealTarget}
+            value={secret}
+            onChange={(e) => onSecret(e.target.value)}
+          />
         </>
       )}
 

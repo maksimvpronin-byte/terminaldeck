@@ -20,7 +20,7 @@ import { SetupGate, fullScreenAfter, looksLikePrompt } from './setupGate'
 import { ConnectCommands } from './connectCommands'
 import { everyGroup, findProfile } from '../store/hosts'
 import { credentialStore } from '../store/CredentialStore'
-import { defaultCredential, authChain } from '../../shared/authResolution'
+import { defaultCredential, authChain, inventoryAccount } from '../../shared/authResolution'
 import { vault } from '../vault/Vault'
 import { makeHostVerifier } from './hostVerifier'
 import { isUnlocked, requireUnlocked } from '../vault/locked'
@@ -226,6 +226,13 @@ function credentialSource(profile: SessionProfile, auth: ResolvedAuth): string {
     const key = auth.privateKeyPath ?? 'no key file'
     return from ? `the key ${key}, from the group ${from.name}` : `the key ${key}`
   }
+  const kept = inventoryAccount(
+    authChain(profile, profile.groupId, everyGroup()),
+    credentialStore.list()
+  )
+  if (kept?.secretRef && kept.secretRef === auth.secretRef) {
+    return `the password saved in the account ${kept.name}`
+  }
   if (!auth.secretRef) return 'the password you typed'
   const from = inheritedFrom(profile, profile.groupId, everyGroup(), 'secretRef')
   return from ? `the password saved on the group ${from.name}` : 'the password saved on this host'
@@ -331,12 +338,19 @@ async function buildAuthConfig(
     if (!password) {
       // Nothing stored: ask, rather than failing authentication silently. This
       // is also the path for people who deliberately don't save passwords.
+      // A login an inventory states has an account to keep it in, and the
+      // prompt says which, or nobody learns that it exists.
+      const kept = inventoryAccount(
+        authChain(profile, profile.groupId, everyGroup()),
+        credentialStore.list()
+      )
       const answers = await requestAuth(
         win,
         {
           host: `${auth.username}@${profile.host}`,
           title: 'Password required',
-          fields: [{ prompt: 'Password', echo: false }]
+          fields: [{ prompt: 'Password', echo: false }],
+          ...(kept && kept.username === auth.username ? { account: kept.name } : {})
         },
         { signal }
       )

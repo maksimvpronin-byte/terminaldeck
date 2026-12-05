@@ -605,6 +605,18 @@ class GitFolderStore {
     return undefined
   }
 
+  /** Every host of every folder, each as `findSession` gives it. */
+  allSessions(): SessionProfile[] {
+    return this.data.trees
+      .flatMap((t) => t.sessions)
+      .map((s) =>
+        applyOverride(
+          s,
+          this.data.overrides.find((o) => o.nodeId === s.id)
+        )
+      )
+  }
+
   /**
    * Every group of every folder, with local overrides applied — auth resolution
    * walks up through these into the folder the user made, and on up from there.

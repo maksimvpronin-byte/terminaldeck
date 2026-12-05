@@ -16,6 +16,7 @@ import { wheelArrows, wheelRows, wheelTarget } from '../../../shared/pagerWheel'
 import { scrollbarBehind } from '../../../shared/scrollbarLag'
 import { type SelectionOwner, selectionWatch } from '../selectionWatch'
 import { openHistoryView, type HistoryView } from './historyView'
+import { CURSOR_BAR_WIDTH, withCursorMode } from '../terminalCursor'
 
 interface Props {
   target: PaneTarget
@@ -120,6 +121,7 @@ export default function TerminalHost({
 
   // Behaviour stays application-wide; only the look is per host.
   const settings = useStore((s) => s.settings)
+  const adaptiveCursor = settings.adaptiveCursor
   const appearance = useAppearance(target, viaCollectionId)
   const appearanceRef = useRef(appearance)
   appearanceRef.current = appearance
@@ -221,10 +223,11 @@ export default function TerminalHost({
       convertEol: true,
       fontFamily: a.fontFamily,
       fontSize: a.fontSize,
-      theme: themeOf(a),
+      theme: withCursorMode(themeOf(a), adaptiveCursor),
       minimumContrastRatio: MIN_CONTRAST_RATIO,
       cursorBlink: a.cursorBlink,
       cursorStyle: a.cursorStyle,
+      cursorWidth: CURSOR_BAR_WIDTH,
       scrollback: a.scrollback
     })
     const fit = new FitAddon()
@@ -497,13 +500,13 @@ export default function TerminalHost({
     if (!term) return
     term.options.fontFamily = appearance.fontFamily
     term.options.fontSize = appearance.fontSize
-    term.options.theme = themeOf(appearance)
+    term.options.theme = withCursorMode(themeOf(appearance), adaptiveCursor)
     term.options.cursorBlink = appearance.cursorBlink
     term.options.cursorStyle = appearance.cursorStyle
     term.options.scrollback = appearance.scrollback
     fitRef.current?.fit()
     if (connIdRef.current) window.td.ssh.resize(connIdRef.current, term.cols, term.rows)
-  }, [appearance])
+  }, [appearance, adaptiveCursor])
 
   function handleClick(): void {
     onFocus()

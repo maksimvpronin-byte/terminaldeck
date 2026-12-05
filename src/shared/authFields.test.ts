@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { authFieldsState, secretToSave } from './authFields'
 import { resolveAuth } from './authResolution'
 import { applyOverride } from './overrides'
-import type { AuthDefaults, SessionGroup } from './types'
+import type { AuthDefaults, Credential, SessionGroup } from './types'
 
 const groups: SessionGroup[] = [
   {
@@ -211,6 +211,55 @@ describe('the credential fields of an editing dialog', () => {
       expect(connects.port).toBe(3389)
       expect(state.effective.port).toBe(connects.port)
     })
+  })
+})
+
+describe('a login an inventory states', () => {
+  const repo: SessionGroup[] = [
+    { id: 'all', name: 'all', parentId: null, username: 'devops', inventoryLogin: true }
+  ]
+  const kept: Credential = {
+    id: 'kept',
+    name: 'devops',
+    username: 'devops',
+    authMethod: 'password',
+    secretRef: 'kept-secret',
+    fromInventory: true,
+    createdAt: 0,
+    updatedAt: 0
+  }
+  const state = (own: AuthDefaults, forgetSecret = false): ReturnType<typeof authFieldsState> =>
+    authFieldsState({
+      own,
+      parentId: 'all',
+      groups: repo,
+      forgetSecret,
+      context: { credentials: [kept] }
+    })
+
+  it('names the account its password comes from', () => {
+    expect(state({}).inventoryAccount?.id).toBe('kept')
+    expect(state({}).effective.secretRef).toBe('kept-secret')
+  })
+
+  it('offers the account again when a local login override is cleared', () => {
+    const preview = (username: string): ReturnType<typeof authFieldsState> =>
+      authFieldsState({
+        own: { username },
+        beneath: { username: 'devops', inventoryLogin: true },
+        parentId: null,
+        groups: [],
+        forgetSecret: false,
+        context: { credentials: [kept] }
+      })
+
+    expect(preview('devops').inventoryAccount).toBeUndefined()
+    expect(preview('').inventoryAccount?.id).toBe('kept')
+  })
+
+  it('names none while the item holds a password of its own, until it is forgotten', () => {
+    expect(state({ secretRef: 'own' }).inventoryAccount).toBeUndefined()
+    expect(state({ secretRef: 'own' }, true).inventoryAccount?.id).toBe('kept')
   })
 })
 

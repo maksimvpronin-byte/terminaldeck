@@ -3,6 +3,7 @@ import { IPC } from '../../shared/ipc-channels'
 import type { InventoryOverride, InventorySource } from '../../shared/types'
 import { isGitAvailable } from '../inventory/GitRepo'
 import { inventoryStore } from '../inventory/InventoryStore'
+import { keepInventoryAccounts } from '../inventory/inventoryAccounts'
 import { refuseRepoSecret } from './repoSecret'
 import { SECRET_FIELDS, forgetSecretsAt, saveWithSecrets } from './secrets'
 
@@ -32,8 +33,16 @@ export function registerInventoryHandlers(): void {
     inventoryStore.removeSource(id)
     forgetSecretsAt([...(source ? [source] : []), ...overrides], [...SECRET_FIELDS])
   })
-  ipcMain.handle(IPC.inventorySync, (_e, id: string) => inventoryStore.sync(id))
-  ipcMain.handle(IPC.inventorySyncAll, () => inventoryStore.syncAll())
+  // Each followed by the accounts for the logins it brought; see keepInventoryAccounts.
+  ipcMain.handle(IPC.inventorySync, async (_e, id: string) => {
+    const tree = await inventoryStore.sync(id)
+    keepInventoryAccounts()
+    return tree
+  })
+  ipcMain.handle(IPC.inventorySyncAll, async () => {
+    await inventoryStore.syncAll()
+    keepInventoryAccounts()
+  })
   ipcMain.handle(
     IPC.inventorySaveOverride,
     (_e, override: InventoryOverride, secret?: string | null, gatewaySecret?: string | null) => {

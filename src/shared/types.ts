@@ -56,6 +56,14 @@ export interface AuthDefaults {
    * and the account's name, method, key and password arrive together.
    */
   credentialId?: string
+  /**
+   * Set by an inventory on the level whose login it states, and by nothing
+   * else: a password for that login may then come from the account a sync
+   * keeps for it — see `inventoryAccount`. A login typed on a saved host has
+   * none, so a password kept for one team's machines is never tried on every
+   * other host that happens to share the login.
+   */
+  inventoryLogin?: boolean
 }
 
 /**
@@ -116,6 +124,13 @@ export interface Credential {
    * the password is typed each time.
    */
   secretRef?: string
+  /**
+   * Made by a sync for a login an inventory states, one per login. Such an
+   * account carries the password for every inventory host that signs in as
+   * that login with nothing nearer to give one, so it is typed once rather
+   * than on every host; see `inventoryAccount`.
+   */
+  fromInventory?: boolean
   createdAt: number
   updatedAt: number
 }
@@ -698,6 +713,12 @@ export interface AuthPromptRequest {
   host: string
   title: string
   instructions?: string
+  /**
+   * The saved account a password typed here belongs in, when a sync made one
+   * for this login: saved there, it stops being asked for. See
+   * `inventoryAccount`.
+   */
+  account?: string
   fields: AuthPromptField[]
 }
 

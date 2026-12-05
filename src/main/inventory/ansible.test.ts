@@ -87,6 +87,89 @@ describe('varsToAuth', () => {
     ).toEqual({})
   })
 
+  describe('a template asking who is connecting', () => {
+    it.each([
+      '{{ whoami }}_adm',
+      '{{whoami}}_adm',
+      "{{ lookup('env', 'USER') }}_adm",
+      '{{ lookup("env","USERNAME") }}_adm'
+    ])('fills %s in with this machine’s account', (login) => {
+      expect(varsToAuth({ ansible_user: login }, 'merkulovda')).toEqual({
+        username: 'merkulovda_adm'
+      })
+    })
+
+    it('keeps the account’s case unless asked to lower it', () => {
+      expect(varsToAuth({ ansible_user: '{{ whoami }}_adm' }, 'MerkulovDA')).toEqual({
+        username: 'MerkulovDA_adm'
+      })
+      expect(varsToAuth({ ansible_user: '{{ whoami | lower }}_adm' }, 'MerkulovDA')).toEqual({
+        username: 'merkulovda_adm'
+      })
+      expect(
+        varsToAuth({ ansible_user: "{{ lookup('env', 'USERNAME')|lower }}" }, 'MerkulovDA')
+      ).toEqual({ username: 'merkulovda' })
+    })
+
+    it('fills in a key path as well', () => {
+      expect(
+        varsToAuth({ ansible_private_key_file: '~/.ssh/{{ whoami }}_adm' }, 'merkulovda')
+      ).toEqual({ privateKeyPath: '~/.ssh/merkulovda_adm', authMethod: 'privateKey' })
+    })
+
+    it('takes it in the spelling Ansible would use', () => {
+      expect(
+        varsToAuth({ ansible_user: 'root', ansible_ssh_user: '{{ whoami }}_adm' }, 'merkulovda')
+      ).toEqual({ username: 'merkulovda_adm' })
+    })
+
+    // Nothing is run, and nothing else is guessed at: each of these is as
+    // unknown as `{{ deploy_user }}`.
+    it.each([
+      "{{ lookup('pipe', 'whoami') }}",
+      "{{ lookup('env', 'HOME') }}",
+      '{{ whoami | upper }}',
+      '{{ Whoami }}',
+      '{{ whoami }}_{{ suffix }}',
+      '{% if prod %}{{ whoami }}{% endif %}'
+    ])('skips %s', (login) => {
+      expect(varsToAuth({ ansible_user: login }, 'merkulovda')).toEqual({})
+    })
+
+    it('skips it when the account is not known', () => {
+      expect(varsToAuth({ ansible_user: '{{ whoami }}_adm' })).toEqual({})
+    })
+
+    it('takes an account whose name looks like a template itself', () => {
+      expect(varsToAuth({ ansible_user: '{{ whoami }}' }, 'odd{{name')).toEqual({
+        username: 'odd{{name'
+      })
+    })
+
+    it('reaches every host below the group that says it', () => {
+      const doc = parse(`
+all:
+  vars:
+    ansible_user: "{{ whoami }}_adm"
+  children:
+    Gitlab:
+      hosts:
+        gitlab1: { ansible_host: gitl-srv-v001p }
+    Nexus:
+      vars: { ansible_user: nexus }
+      hosts:
+        nexus1: {}
+`)
+      const { groups, hosts } = parseAnsibleInventory(doc, SRC, undefined, 'inv', 'merkulovda')
+      const login = (name: string): string | undefined => {
+        const host = hosts.find((h) => h.name === name)!
+        return resolveAuth(host, host.groupId ?? null, groups).username
+      }
+      expect(login('gitlab1')).toBe('merkulovda_adm')
+      expect(login('nexus1')).toBe('nexus')
+    })
+  })
+
   it('reads ansible_ssh_host over ansible_host, as Ansible does', () => {
     const { hosts } = parseAnsibleInventory(
       parse(
@@ -271,6 +354,38 @@ all:
   it('leaves host auth unset when the inventory says nothing, so it inherits', () => {
     const { hosts } = parseAnsibleInventory(doc, SRC)
     expect(hosts.find((h) => h.name === 'web1')!.username).toBeUndefined()
+  })
+
+  it('marks a login the inventory states, and only that', () => {
+    const { groups, hosts } = parseAnsibleInventory(doc, SRC)
+    expect(groups.find((g) => g.name === 'web')!.inventoryLogin).toBe(true)
+    expect(groups.find((g) => g.name === 'db')!.inventoryLogin).toBeUndefined()
+    expect(hosts.find((h) => h.name === 'db1')!.inventoryLogin).toBe(true)
+    expect(hosts.find((h) => h.name === 'web1')!.inventoryLogin).toBeUndefined()
+    // A login it could not read is no login.
+    const templated = parseAnsibleInventory(
+      { all: { vars: { ansible_user: '{{ deploy_user }}' }, hosts: { h: {} } } },
+      SRC
+    )
+    expect(templated.groups[0].inventoryLogin).toBeUndefined()
+  })
+
+  it('lets a host take its login’s password from the account a sync keeps', () => {
+    const { groups, hosts } = parseAnsibleInventory(doc, SRC)
+    const web1 = hosts.find((h) => h.name === 'web1')!
+    const kept = {
+      id: 'k',
+      name: 'nginx',
+      username: 'nginx',
+      authMethod: 'password' as const,
+      secretRef: 'kept-secret',
+      fromInventory: true,
+      createdAt: 0,
+      updatedAt: 0
+    }
+    expect(resolveAuth(web1, web1.groupId ?? null, groups, { credentials: [kept] }).secretRef).toBe(
+      'kept-secret'
+    )
   })
 
   it('keeps host-level overrides', () => {

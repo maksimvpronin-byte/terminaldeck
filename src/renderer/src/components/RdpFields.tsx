@@ -1,5 +1,7 @@
 import type { RdpDefaults, RdpResolution, ResolvedRdp } from '../../../shared/types'
+import type { SavedSecretTarget } from '../../../shared/savedSecret'
 import Hint from './Hint'
+import PasswordInput from './PasswordInput'
 import { SettingsGroup, SwitchRow } from './SettingsGroup'
 import { useT } from '../i18n'
 
@@ -19,6 +21,7 @@ interface Props {
    */
   secret: {
     typed: string
+    savedSecret: SavedSecretTarget
     onTyped: (value: string) => void
     own: boolean
     forget: boolean
@@ -150,19 +153,17 @@ export default function RdpFields({
                     onChange={(e) => set('gatewayUsername', e.target.value || undefined)}
                   />
                 </label>
-                <label style={{ flex: 1 }}>
-                  {t('Gateway password')}
-                  <input
-                    type="password"
-                    value={secret.typed}
-                    placeholder={
-                      secret.own && !secret.forget
-                        ? t('(saved here)')
-                        : t("(blank uses the host's own)")
-                    }
-                    onChange={(e) => secret.onTyped(e.target.value)}
-                  />
-                </label>
+                <PasswordInput
+                  label={t('Gateway password')}
+                  savedSecret={secret.own && !secret.forget ? secret.savedSecret : undefined}
+                  value={secret.typed}
+                  placeholder={
+                    secret.own && !secret.forget
+                      ? t('(saved here)')
+                      : t("(blank uses the host's own)")
+                  }
+                  onChange={(e) => secret.onTyped(e.target.value)}
+                />
               </div>
 
               {secret.own && (

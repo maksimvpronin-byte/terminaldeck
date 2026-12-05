@@ -13,8 +13,13 @@ it('keeps valid preferences and supplies defaults for newly added fields', () =>
     language: 'en',
     lockAfterMinutes: 0,
     externalEditor: 'code {file}',
-    cursorStyle: DEFAULT_SETTINGS.cursorStyle
+    cursorStyle: DEFAULT_SETTINGS.cursorStyle,
+    adaptiveCursor: true
   })
+})
+it('keeps the fixed cursor colors when adaptive colors were turned off', () => {
+  put({ adaptiveCursor: false })
+  expect(loadSettings().adaptiveCursor).toBe(false)
 })
 it('rejects invalid types and enums before they reach the terminal', () => {
   put({

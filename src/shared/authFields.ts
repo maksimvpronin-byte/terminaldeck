@@ -2,6 +2,7 @@ import {
   authChain,
   defaultCredential,
   inheritedFrom,
+  inventoryAccount,
   resolveAuth,
   sourceOf,
   type AuthContext
@@ -54,6 +55,12 @@ export interface AuthFieldsState {
    * resolved field by field instead.
    */
   account?: { credential: Credential; from: 'self' | SessionGroup }
+  /**
+   * The account a sync keeps for the login an inventory states here, whose
+   * password is used while neither this item nor its groups save one; see
+   * `inventoryAccount`.
+   */
+  inventoryAccount?: Credential
   /** What this item would connect with, with the pending forget applied. */
   effective: ResolvedAuth
   /**
@@ -119,10 +126,8 @@ export function authFieldsState({
   const effective = resolveAuth(layered, parentId, groups, context)
   const keyFrom = sourceOf(layered, parentId, groups, 'privateKeyPath', context)
   const passphraseFrom = sourceOf(layered, parentId, groups, 'secretRef', context)
-  const credential = defaultCredential(
-    authChain(layered, parentId, groups, context),
-    context.credentials
-  )
+  const chain = authChain(layered, parentId, groups, context)
+  const credential = defaultCredential(chain, context.credentials)
   const account = credential
     ? {
         credential,
@@ -136,6 +141,7 @@ export function authFieldsState({
 
   return {
     account,
+    inventoryAccount: inventoryAccount(chain, context.credentials),
     effective,
     shownMethod: effective.authMethod,
     // Dropped from the item's own settings and layered again, rather than

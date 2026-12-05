@@ -1,6 +1,11 @@
 import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc-channels'
-import { authChain, defaultCredential, resolveAuth } from '../../shared/authResolution'
+import {
+  authChain,
+  defaultCredential,
+  inventoryAccount,
+  resolveAuth
+} from '../../shared/authResolution'
 import { applyCredential } from '../../shared/credentials'
 import { protocolOf } from '../../shared/protocols'
 import { RDP_FALLBACK, resolveRdp } from '../../shared/rdpResolution'
@@ -328,9 +333,18 @@ export function registerRdpHandlers(): void {
     if (protocolOf(found.profile) !== 'rdp') throw new Error('That host is not an RDP host')
 
     const auth = authFor(found.profile, found.groups, credentialId)
+    // The account a password for an inventory's login is kept in, for saying
+    // where saving one stops the asking.
+    const kept = credentialId
+      ? undefined
+      : inventoryAccount(
+          authChain(found.profile, found.profile.groupId, found.groups, { protocol: 'rdp' }),
+          credentialStore.list()
+        )
     return {
       username: auth.username,
-      hasPassword: Boolean(auth.secretRef && vault.getSecret(auth.secretRef))
+      hasPassword: Boolean(auth.secretRef && vault.getSecret(auth.secretRef)),
+      ...(kept ? { account: kept.name } : {})
     }
   })
 }

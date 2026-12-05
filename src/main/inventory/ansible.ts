@@ -67,6 +67,42 @@ function stated(value: unknown): string | undefined {
   return unresolved(value) ? undefined : str(value)
 }
 
+/**
+ * The one thing a template may ask that we can answer: who is connecting.
+ * `{{ whoami }}`, or Ansible's own `{{ lookup('env', 'USER') }}` and its
+ * Windows spelling `USERNAME`, each optionally `| lower` — so a team's
+ * inventory says `"{{ whoami }}_adm"` once and everyone signs in to their own
+ * admin account.
+ *
+ * All of them are this machine's account name, the one a host with no login is
+ * reached as, rather than the variable itself: USER is not set on Windows nor
+ * USERNAME on a Mac, and the inventory means the person either way. Nothing is
+ * run, so `lookup('pipe', 'whoami')` stays a template: a repository the whole
+ * team commits to must not run commands on everyone's machine.
+ */
+const WHOAMI =
+  /^\s*(?:whoami|lookup\(\s*(['"])env\1\s*,\s*(['"])(?:USER|USERNAME)\2\s*\))\s*(\|\s*lower\s*)?$/
+const EXPRESSION = /\{\{([\s\S]*?)\}\}/g
+
+/**
+ * A login or key path as it can be used: `stated`, with the templates above
+ * filled in. One with any other template in it still says nothing, and so
+ * does every one when the account name is not known.
+ */
+function statedFor(value: unknown, localUser: string): string | undefined {
+  if (typeof value !== 'string' || !localUser) return stated(value)
+  const others = value.replace(EXPRESSION, (whole, inner: string) =>
+    WHOAMI.test(inner) ? '' : whole
+  )
+  if (others === value || unresolved(others)) return stated(value)
+  // Not `stated` on the result: an account name may itself hold a `{`.
+  return str(
+    value.replace(EXPRESSION, (_whole, inner: string) =>
+      WHOAMI.exec(inner)![3] ? localUser.toLowerCase() : localUser
+    )
+  )
+}
+
 function inventoryPort(value: unknown): number | undefined {
   if (value === undefined || value === null || value === '' || unresolved(value)) return undefined
   const port = num(value)
@@ -81,8 +117,8 @@ function inventoryPort(value: unknown): number | undefined {
  * the plugin's list that is stated at all, which is always the `ansible_ssh_*`
  * one. `ansible_user` used to win, so `ansible_user: root` inline and
  * `ansible_ssh_user: deploy` in group_vars connected as root where Ansible
- * logs in as deploy. A winner that is a template says nothing: Ansible would
- * fill it in, and the other spelling is not what it would use.
+ * logs in as deploy. A winner that is a template we cannot fill says nothing:
+ * Ansible would fill it in, and the other spelling is not what it would use.
  */
 function spelled(vars: AnsibleVars, plain: string, ssh: string): unknown {
   return vars[ssh] !== undefined && vars[ssh] !== null ? vars[ssh] : vars[plain]
@@ -105,11 +141,18 @@ function byCodePoint(a: string, b: string): number {
   return x.length - y.length
 }
 
-/** Maps the Ansible connection vars we understand onto our own auth fields. */
-export function varsToAuth(vars: AnsibleVars): AuthDefaults {
-  const username = stated(spelled(vars, 'ansible_user', 'ansible_ssh_user'))
+/**
+ * Maps the Ansible connection vars we understand onto our own auth fields.
+ * `localUser` is this machine's account name, which a login or key path may
+ * ask for; see `WHOAMI`.
+ */
+export function varsToAuth(vars: AnsibleVars, localUser = ''): AuthDefaults {
+  const username = statedFor(spelled(vars, 'ansible_user', 'ansible_ssh_user'), localUser)
   const port = inventoryPort(spelled(vars, 'ansible_port', 'ansible_ssh_port'))
-  const key = stated(spelled(vars, 'ansible_private_key_file', 'ansible_ssh_private_key_file'))
+  const key = statedFor(
+    spelled(vars, 'ansible_private_key_file', 'ansible_ssh_private_key_file'),
+    localUser
+  )
   return {
     ...(username ? { username } : {}),
     ...(port ? { port } : {}),
@@ -117,6 +160,16 @@ export function varsToAuth(vars: AnsibleVars): AuthDefaults {
     // the source's own settings rather than guessed at.
     ...(key ? { privateKeyPath: key, authMethod: 'privateKey' as const } : {})
   }
+}
+
+/**
+ * A level's auth as the tree carries it: `varsToAuth`, with a login the
+ * inventory states marked as one, so its password may come from the account
+ * kept for it. See `AuthDefaults.inventoryLogin`.
+ */
+function levelAuth(vars: AnsibleVars, localUser: string): AuthDefaults {
+  const auth = varsToAuth(vars, localUser)
+  return auth.username ? { ...auth, inventoryLogin: true } : auth
 }
 
 /**
@@ -170,15 +223,17 @@ interface RawGroup {
  *
  * `lookupVars` supplies group_vars/host_vars content, which is where connection
  * details usually live. It wins over vars written in the inventory itself, as in Ansible;
- * see `parseAnsibleInventories`.
+ * see `parseAnsibleInventories`. `localUser` is this machine's account name,
+ * for a login that asks for it; see `varsToAuth`.
  */
 export function parseAnsibleInventory(
   doc: unknown,
   sourceId: string,
   lookupVars: (kind: 'group' | 'host', name: string) => AnsibleVars = () => ({}),
-  prefix = 'inv'
+  prefix = 'inv',
+  localUser = ''
 ): ParsedInventory {
-  return parseAnsibleInventories([{ doc, lookupVars }], sourceId, prefix)
+  return parseAnsibleInventories([{ doc, lookupVars }], sourceId, prefix, localUser)
 }
 
 /** One inventory file, and where its group_vars and host_vars are looked up. */
@@ -226,7 +281,8 @@ const MAX_NODES = 100_000
 export function parseAnsibleInventories(
   docs: InventoryDocument[],
   sourceId: string,
-  prefix = 'inv'
+  prefix = 'inv',
+  localUser = ''
 ): ParsedInventory {
   const now = Date.now()
 
@@ -375,13 +431,13 @@ export function parseAnsibleInventories(
    * the group, all's root counted as z's and beat a's deploy for a host in
    * both. See SessionGroup.fromAll.
    */
-  const allAuth = varsToAuth(varsOf('all'))
+  const allAuth = levelAuth(varsOf('all'), localUser)
   // A file that states all gives it a node, and a top group of another file
   // reads that node itself — local settings and all — rather than a copy.
   const allNode = nodes.get(groupId(sourceId, 'all', prefix))
   const groups: SessionGroup[] = [...nodes.values()].map((node) => ({
     ...node,
-    ...varsToAuth(varsOf(node.name)),
+    ...levelAuth(varsOf(node.name), localUser),
     ...(!allNode && underAll(node) && Object.keys(allAuth).length > 0 ? { fromAll: allAuth } : {}),
     ...(allNode && underAll(node) ? { allId: allNode.id } : {})
   }))
@@ -493,7 +549,7 @@ export function parseAnsibleInventories(
       portForwards: [],
       createdAt: now,
       updatedAt: now,
-      ...portForProtocol(varsToAuth(hostVars), protocol, { ...fromGroups, ...hostVars }),
+      ...portForProtocol(levelAuth(hostVars, localUser), protocol, { ...fromGroups, ...hostVars }),
       ...(spread
         ? {
             groupOrder: inAnsibleOrder.map((g) => g.id),

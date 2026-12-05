@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type InputHTMLAttributes } from 'react'
 import type { AuthPromptRequest } from '../../../shared/types'
 import ModalBackdrop from './ModalBackdrop'
+import PasswordInput from './PasswordInput'
 import { useT } from '../i18n'
 
 /**
@@ -50,32 +51,50 @@ export default function AuthPromptDialog(): JSX.Element | null {
 
   return (
     <ModalBackdrop onClose={() => respond(null)}>
-      <div className="modal-card" style={{ width: 400 }}>
+      <div
+        className="modal-card"
+        style={{ width: 400 }}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') respond(null)
+        }}
+      >
         {/* The app's own titles and prompts are in the phrase book; a server's
             keyboard-interactive text is not, and passes through as it came. */}
         <h2>{t(current.title)}</h2>
         <p className="settings-note">{current.host}</p>
         {current.instructions && <p className="settings-note">{current.instructions}</p>}
+        {current.account && (
+          <p className="settings-note">
+            {t('Save it in the account {name} under Settings → Accounts to stop being asked.', {
+              name: current.account
+            })}
+          </p>
+        )}
 
-        {current.fields.map((field, i) => (
-          <label key={`${current.requestId}-${field.prompt}-${i}`}>
-            {t(field.prompt)}
-            <input
-              autoFocus={i === 0}
-              type={field.echo ? 'text' : 'password'}
-              value={answers[i] ?? ''}
-              onChange={(e) =>
-                setAnswers((prev) => prev.map((v, idx) => (idx === i ? e.target.value : v)))
-              }
-              onKeyDown={(e) => {
-                // Enter submits from the last field only, so multi-prompt
-                // challenges aren't sent half-filled.
-                if (e.key === 'Enter' && i === current.fields.length - 1) respond(answers)
-                if (e.key === 'Escape') respond(null)
-              }}
-            />
-          </label>
-        ))}
+        {current.fields.map((field, i) => {
+          const key = `${current.requestId}-${field.prompt}-${i}`
+          const label = t(field.prompt)
+          const input: InputHTMLAttributes<HTMLInputElement> = {
+            autoFocus: i === 0,
+            value: answers[i] ?? '',
+            onChange: (e) => {
+              const answer = e.currentTarget.value
+              setAnswers((prev) => prev.map((value, index) => (index === i ? answer : value)))
+            },
+            onKeyDown: (e) => {
+              // Enter from the last input submits the completed challenge.
+              if (e.key === 'Enter' && i === current.fields.length - 1) respond(answers)
+            }
+          }
+          return field.echo ? (
+            <label key={key}>
+              {label}
+              <input {...input} />
+            </label>
+          ) : (
+            <PasswordInput key={key} label={label} {...input} />
+          )
+        })}
 
         {queue.length > 1 && (
           <p className="settings-note">

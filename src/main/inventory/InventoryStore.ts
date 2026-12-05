@@ -180,6 +180,18 @@ class InventoryStore {
     return undefined
   }
 
+  /** Every host of every synced source, each as `findSession` gives it. */
+  allSessions(): import('../../shared/types').SessionProfile[] {
+    return [...this.trees.values()]
+      .flatMap((t) => t.sessions)
+      .map((s) =>
+        applyOverride(
+          s,
+          this.doc.data.overrides.find((o) => o.nodeId === s.id)
+        )
+      )
+  }
+
   /**
    * All groups across every synced source, with local overrides applied — a
    * group override has to be visible to auth resolution, not just to the tree.

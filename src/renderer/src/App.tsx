@@ -43,14 +43,17 @@ function CreateVaultScreen({ onCreated }: { onCreated: () => void }): JSX.Elemen
             'Create a master password to protect your saved SSH credentials. This password never leaves your machine.'
           )}
         </p>
-        <label>
-          {t('Master password')}
-          <PasswordInput value={password} autoFocus onChange={(e) => setPassword(e.target.value)} />
-        </label>
-        <label>
-          {t('Confirm password')}
-          <PasswordInput value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        </label>
+        <PasswordInput
+          label={t('Master password')}
+          value={password}
+          autoFocus
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        <PasswordInput
+          label={t('Confirm password')}
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+        />
         {error && <span className="error-text">{error}</span>}
         <button className="primary" onClick={submit} disabled={busy}>
           {t('Create vault')}
@@ -93,15 +96,13 @@ function UnlockScreen({ onUnlocked }: { onUnlocked: () => void }): JSX.Element {
       <div className="gate-card">
         <h1>TerminalDeck</h1>
         <p>{t('Enter your master password to unlock saved sessions.')}</p>
-        <label>
-          {t('Master password')}
-          <PasswordInput
-            value={password}
-            autoFocus
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && submit()}
-          />
-        </label>
+        <PasswordInput
+          label={t('Master password')}
+          value={password}
+          autoFocus
+          onChange={(e) => setPassword(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && submit()}
+        />
         {error && <span className="error-text">{error}</span>}
         <button className="primary" onClick={submit} disabled={busy}>
           {t('Unlock')}

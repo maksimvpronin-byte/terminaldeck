@@ -6,6 +6,26 @@ publishes a release — see [Releasing](README.md#releasing). Bumping one withou
 the other produces a version nobody can install, which is how 0.1.10 through
 0.3.2 came to be written and never released: no tag, so no build ever ran.
 
+## 0.34.0
+
+### Added
+
+- **An eye inside password and passphrase fields** shows the text you typed
+  or, in an empty field, the value saved for that field in the unlocked vault.
+  Click again to hide it. Viewing a saved value does not edit it.
+- **The terminal cursor is easier to see against coloured cells**, including
+  panels in Midnight Commander. Block, underline and bar cursors can invert
+  the cell background, and the narrow bar leaves more of the next character visible.
+- **One saved account per inventory login** lets hosts that use that login
+  share a password. Passwords saved on a host or its group still take precedence.
+- **Ansible inventories can use the current OS username** in a login or key
+  path, for example `ansible_user: "{{ whoami }}_adm"`.
+
+### Security
+
+- Updated the build and test dependencies `@electron/asar`, `glob`, `tar`,
+  `cross-spawn`, `minimatch` and `ws` to patched versions.
+
 ## 0.33.4
 
 ### Security

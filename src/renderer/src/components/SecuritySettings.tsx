@@ -220,19 +220,22 @@ export default function SecuritySettings(): JSX.Element {
         )}
       >
         <div className="settings-group-form">
-          <label>
-            {t('Current password')}
-            <PasswordInput value={current} onChange={(e) => setCurrent(e.target.value)} />
-          </label>
+          <PasswordInput
+            label={t('Current password')}
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
           <div className="form-row">
-            <label>
-              {t('New password')}
-              <PasswordInput value={next} onChange={(e) => setNext(e.target.value)} />
-            </label>
-            <label>
-              {t('Confirm')}
-              <PasswordInput value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-            </label>
+            <PasswordInput
+              label={t('New password')}
+              value={next}
+              onChange={(e) => setNext(e.target.value)}
+            />
+            <PasswordInput
+              label={t('Confirm')}
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
           </div>
           {pwError && <span className="error-text">{pwError}</span>}
           {pwDone && <span className="success-text">{t('Master password changed.')}</span>}

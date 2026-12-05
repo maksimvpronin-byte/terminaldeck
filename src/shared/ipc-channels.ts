@@ -7,6 +7,8 @@ export const IPC = {
   /** The idle-lock minutes, for the main process to keep while no window is open. */
   vaultLockAfter: 'vault:lockAfter',
   vaultChangePassword: 'vault:changePassword',
+  /** One saved field requested from its edit form. */
+  vaultRevealSavedSecret: 'vault:revealSavedSecret',
 
   // Trusted host keys
   knownHostsList: 'knownHosts:list',
@@ -60,7 +62,7 @@ export const IPC = {
 
   /**
    * Logins saved on their own, offered to any host at the moment of connecting.
-   * Metadata only — the password itself stays in the vault.
+   * Listing accounts returns metadata only.
    */
   credentialsList: 'credentials:list',
   credentialsSave: 'credentials:save',
@@ -146,7 +148,7 @@ export const IPC = {
    * The window asks for one by naming a saved host, and gets back an id. It is
    * never told where that host is reached or who it is reached as — with the
    * client out of the renderer, authentication happens in the main process and
-   * a stored password has no reason to cross into the window at all.
+   * starting a desktop sends no saved password to the window.
    */
   desktopStart: 'desktop:start',
   /**

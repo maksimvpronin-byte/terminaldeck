@@ -39,6 +39,9 @@ describe('Quick connect', () => {
     fill('Host', 'win.example')
     fill('Username', 'CORP\\admin')
     fill('Password', 'secret')
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }))
+    expect((screen.getByLabelText('Password') as HTMLInputElement).type).toBe('text')
+    expect(openTab).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Connect' }))
 
     expect(openTab.mock.calls[0]).toEqual([

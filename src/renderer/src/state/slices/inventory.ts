@@ -46,7 +46,8 @@ export const createInventorySlice: StateCreator<AppState, [], [], InventorySlice
       }))
     }
     set((s) => ({ inventorySyncing: s.inventorySyncing.filter((id) => !ids.includes(id)) }))
-    await get().loadInventory()
+    // Accounts too: a sync adds one for each new login the inventory states.
+    await Promise.all([get().loadInventory(), get().loadCredentials()])
   },
 
   saveInventorySource: async (source) => {

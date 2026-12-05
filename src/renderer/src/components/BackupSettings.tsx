@@ -3,6 +3,7 @@ import type { ImportSummary } from '../../../shared/types'
 import { useStore } from '../state/store'
 import { useT } from '../i18n'
 import { SettingRow, SettingsGroup, SwitchRow } from './SettingsGroup'
+import PasswordInput from './PasswordInput'
 
 export default function BackupSettings(): JSX.Element {
   const t = useT()
@@ -126,9 +127,8 @@ export default function BackupSettings(): JSX.Element {
               </>
             }
           >
-            <input
+            <PasswordInput
               id="export-password"
-              type="password"
               value={exportPassword}
               onChange={(e) => setExportPassword(e.target.value)}
             />
@@ -153,9 +153,8 @@ export default function BackupSettings(): JSX.Element {
           controlId="import-password"
           label={t('Password, if the file contains credentials')}
         >
-          <input
+          <PasswordInput
             id="import-password"
-            type="password"
             value={importPassword}
             onChange={(e) => setImportPassword(e.target.value)}
           />

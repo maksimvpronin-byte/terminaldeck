@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import { IPC } from '../../shared/ipc-channels'
 import type { GitFolderApplyOptions, GitFolderLink, InventoryOverride } from '../../shared/types'
 import { gitFolderStore } from '../gitFolders/GitFolderStore'
+import { keepInventoryAccounts } from '../inventory/inventoryAccounts'
 import { forgetSecret, forgetSecretAt, saveWithSecrets } from './secrets'
 
 /**
@@ -42,8 +43,11 @@ export function registerGitFolderHandlers(): void {
 
   ipcMain.handle(
     IPC.gitFolderApply,
-    (_e, groupId: string, includedGroups: string[], options?: GitFolderApplyOptions) =>
-      gitFolderStore.apply(groupId, includedGroups, forgetBoth, options)
+    async (_e, groupId: string, includedGroups: string[], options?: GitFolderApplyOptions) => {
+      const result = await gitFolderStore.apply(groupId, includedGroups, forgetBoth, options)
+      keepInventoryAccounts()
+      return result
+    }
   )
 
   ipcMain.handle(

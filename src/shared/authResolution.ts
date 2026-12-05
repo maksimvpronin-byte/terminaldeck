@@ -51,6 +51,7 @@ function asRdpLevel(group: AuthDefaults & RdpLoginDefaults): AuthDefaults {
     ...(ownLogin
       ? {
           username: group.rdpUsername,
+          inventoryLogin: undefined,
           secretRef: group.rdpSecretRef,
           credentialId: group.rdpCredentialId,
           authMethod: 'password' as const,
@@ -179,6 +180,45 @@ export function defaultCredential(
   return undefined
 }
 
+/**
+ * The login an inventory states for a chain to sign in with by password, if
+ * it does: no account of the chain's own, password the method, and the level
+ * that decides the login one an inventory wrote (`inventoryLogin`).
+ */
+export function inventoryLoginOf(
+  chain: AuthDefaults[],
+  credentials: Credential[] | undefined
+): string | undefined {
+  if (defaultCredential(chain, credentials)) return undefined
+  if ((pick(chain, 'authMethod') ?? AUTH_FALLBACK.authMethod) !== 'password') return undefined
+  const decides = chain.find((level) => isSet(level.username))
+  return decides?.inventoryLogin ? decides.username : undefined
+}
+
+/**
+ * The account whose password a chain signs in with because an inventory names
+ * its login.
+ *
+ * A team's inventory says who signs in — `ansible_user: devops` — and never
+ * the password, which was typed into each host's local settings or at every
+ * connect. A sync keeps one account per such login instead (see
+ * `Credential.fromInventory`), so the password is typed once.
+ *
+ * Only the password, and only where nothing else gives one: who signs in and
+ * how stay the chain's, and a host with a key, an account of its own, or a
+ * password saved anywhere along its chain is left as it was.
+ */
+export function inventoryAccount(
+  chain: AuthDefaults[],
+  credentials: Credential[] | undefined
+): Credential | undefined {
+  const login = inventoryLoginOf(chain, credentials)
+  if (!login || isSet(pick(chain, 'secretRef'))) return undefined
+  return credentials?.find(
+    (c) => c.fromInventory && c.authMethod === 'password' && c.username === login
+  )
+}
+
 function pick<K extends keyof AuthDefaults>(
   chain: AuthDefaults[],
   key: K
@@ -213,7 +253,10 @@ export function resolveAuth(
   // An account stands for the login, method, key and password together, so it
   // is laid over the finished result rather than walked field by field — see
   // `applyCredential` for what walking them separately got wrong.
-  return applyCredential(resolved, defaultCredential(chain, context.credentials))
+  const account = defaultCredential(chain, context.credentials)
+  if (account) return applyCredential(resolved, account)
+  const kept = inventoryAccount(chain, context.credentials)
+  return kept?.secretRef ? { ...resolved, secretRef: kept.secretRef } : resolved
 }
 
 function firstDefined<K extends keyof AuthDefaults>(

@@ -15,6 +15,7 @@ export interface TerminalSettings extends ResolvedAppearance {
   scrollback: number
   cursorBlink: boolean
   cursorStyle: CursorStyle
+  adaptiveCursor: boolean
   themeName: string
   /** Selecting text in a terminal puts it on the clipboard right away. */
   copyOnSelect: boolean
@@ -633,6 +634,7 @@ export const DEFAULT_SETTINGS: TerminalSettings = {
   scrollback: 10000,
   cursorBlink: true,
   cursorStyle: 'block',
+  adaptiveCursor: true,
   themeName: DEFAULT_THEME,
   copyOnSelect: true,
   clearSelectionOnClipboardChange: false,
@@ -673,6 +675,7 @@ export const TERMINAL_KEYS = [
   'themeName',
   'cursorStyle',
   'cursorBlink',
+  'adaptiveCursor',
   'copyOnSelect',
   'clearSelectionOnClipboardChange',
   'rightClick',

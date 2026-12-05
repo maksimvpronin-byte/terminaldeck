@@ -30,6 +30,7 @@ import ColourField from './ColourField'
 import { SettingsGroup, SwitchRow } from './SettingsGroup'
 import { useT } from '../i18n'
 import Hint from './Hint'
+import PasswordInput from './PasswordInput'
 import { repoUrlHasSecret } from '../../../shared/repoSecret'
 
 /** The pages of the group dialog. */
@@ -434,6 +435,7 @@ export default function GroupDialog({
                   set={setAuth}
                   state={auth}
                   secret={secret}
+                  savedSecret={{ scope: 'group', id: group.id, field: 'secretRef' }}
                   onSecret={setSecret}
                   forgetSecret={forgetSecret}
                   onForgetSecret={setForgetSecret}
@@ -540,19 +542,21 @@ export default function GroupDialog({
 
               {!isSet(group.rdpCredentialId) && (
                 <>
-                  <label>
-                    {t('Password')}
-                    <input
-                      type="password"
-                      value={rdpSecret}
-                      placeholder={
-                        ownRdpSecret && !forgetRdpSecret
-                          ? t('(saved on this group)')
-                          : t('(leave blank to keep or inherit)')
-                      }
-                      onChange={(e) => setRdpSecret(e.target.value)}
-                    />
-                  </label>
+                  <PasswordInput
+                    label={t('Password')}
+                    savedSecret={
+                      ownRdpSecret && !forgetRdpSecret
+                        ? { scope: 'group', id: group.id, field: 'rdpSecretRef' }
+                        : undefined
+                    }
+                    value={rdpSecret}
+                    placeholder={
+                      ownRdpSecret && !forgetRdpSecret
+                        ? t('(saved on this group)')
+                        : t('(leave blank to keep or inherit)')
+                    }
+                    onChange={(e) => setRdpSecret(e.target.value)}
+                  />
                   {ownRdpSecret && (
                     <p className="settings-note action-note">
                       {forgetRdpSecret ? t('Will be forgotten on save') : t('Saved on this group')}
@@ -578,6 +582,7 @@ export default function GroupDialog({
             }
             secret={{
               typed: gatewaySecret,
+              savedSecret: { scope: 'group', id: group.id, field: 'gatewaySecretRef' },
               onTyped: setGatewaySecret,
               own: ownGatewaySecret,
               forget: forgetGatewaySecret,

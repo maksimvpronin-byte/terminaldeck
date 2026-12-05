@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { resolveAuth, inheritedFrom, sourceOf } from './authResolution'
-import type { SessionGroup } from './types'
+import { applyOverride } from './overrides'
+import type { Credential, SessionGroup } from './types'
 
 const groups: SessionGroup[] = [
   { id: 'root', name: 'Infra', parentId: null, username: 'deploy', port: 2222 },
@@ -343,5 +344,117 @@ describe('a frozen group on a host', () => {
 
   it('is left out by a host that stands on its own settings', () => {
     expect(resolveAuth({ ...host, inheritAuth: false }, 'g', groups).username).toBe('')
+  })
+})
+
+describe('the account a sync keeps for an inventory’s login', () => {
+  const kept: Credential = {
+    id: 'kept',
+    name: 'devops (team)',
+    username: 'devops',
+    authMethod: 'password',
+    secretRef: 'kept-secret',
+    fromInventory: true,
+    createdAt: 0,
+    updatedAt: 0
+  }
+  const repo: SessionGroup[] = [
+    { id: 'all', name: 'all', parentId: null, username: 'devops', inventoryLogin: true },
+    {
+      id: 'keys',
+      name: 'keys',
+      parentId: 'all',
+      authMethod: 'privateKey',
+      privateKeyPath: '/k'
+    },
+    { id: 'saved', name: 'saved', parentId: 'all', secretRef: 'group-secret' },
+    { id: 'picked', name: 'picked', parentId: 'all', credentialId: 'admin' }
+  ]
+  const context = { credentials: [kept] }
+  const accounts = [kept, { ...kept, id: 'other', username: 'local-admin' }]
+
+  it('gives its password to a host the inventory signs in as that login', () => {
+    expect(resolveAuth({}, 'all', repo, context)).toMatchObject({
+      username: 'devops',
+      authMethod: 'password',
+      secretRef: 'kept-secret'
+    })
+    expect(resolveAuth({}, 'all', repo, { ...context, protocol: 'rdp' }).secretRef).toBe(
+      'kept-secret'
+    )
+  })
+
+  it.each(['local-admin', 'devops'])(
+    'does not use an inventory account for the local override %s',
+    (username) => {
+      const imported = { id: 'host', username: 'devops', inventoryLogin: true }
+      const host = applyOverride(imported, { nodeId: imported.id, username })
+      const group = applyOverride(repo[0], { nodeId: repo[0].id, username })
+      const settings = { credentials: accounts }
+
+      expect(resolveAuth(host, 'all', repo, settings)).toMatchObject({
+        username,
+        secretRef: undefined
+      })
+      expect(resolveAuth({}, group.id, [group], settings)).toMatchObject({
+        username,
+        secretRef: undefined
+      })
+    }
+  )
+
+  it.each(['local-admin', 'devops'])(
+    'uses the group’s RDP login %s without the inventory account password',
+    (rdpUsername) => {
+      const group = applyOverride(repo[0], { nodeId: repo[0].id, rdpUsername })
+      const settings = { credentials: accounts }
+
+      expect(resolveAuth({}, group.id, [group], { ...settings, protocol: 'rdp' })).toMatchObject({
+        username: rdpUsername,
+        secretRef: undefined
+      })
+      expect(resolveAuth({}, group.id, [group], settings).secretRef).toBe('kept-secret')
+    }
+  )
+
+  it('asks while the account has no password saved', () => {
+    const empty = { ...kept, secretRef: undefined }
+    expect(resolveAuth({}, 'all', repo, { credentials: [empty] }).secretRef).toBeUndefined()
+  })
+
+  it('leaves a password saved along the way in place', () => {
+    expect(resolveAuth({}, 'saved', repo, context).secretRef).toBe('group-secret')
+    expect(resolveAuth({ secretRef: 'own' }, 'all', repo, context).secretRef).toBe('own')
+  })
+
+  it('leaves a host that signs in with a key alone', () => {
+    expect(resolveAuth({}, 'keys', repo, context)).toMatchObject({
+      authMethod: 'privateKey',
+      secretRef: undefined
+    })
+  })
+
+  it('leaves the sign-in to an account the chain picks itself', () => {
+    const admin: Credential = { ...kept, id: 'admin', username: 'root', secretRef: 'admin-secret' }
+    expect(resolveAuth({}, 'picked', repo, { credentials: [kept, admin] })).toMatchObject({
+      username: 'root',
+      secretRef: 'admin-secret'
+    })
+  })
+
+  // A password kept for one team's machines is not tried on another that
+  // shares the login by chance.
+  it('never reaches a login no inventory stated', () => {
+    expect(resolveAuth({ username: 'devops' }, 'all', repo, context).secretRef).toBeUndefined()
+    expect(resolveAuth({ username: 'devops' }, null, [], context).secretRef).toBeUndefined()
+  })
+
+  it('takes only an account a sync made, for that login, signing in by password', () => {
+    const credentials = [
+      { ...kept, fromInventory: undefined },
+      { ...kept, id: 'other', username: 'deploy' },
+      { ...kept, id: 'key', authMethod: 'privateKey' as const }
+    ]
+    expect(resolveAuth({}, 'all', repo, { credentials }).secretRef).toBeUndefined()
   })
 })

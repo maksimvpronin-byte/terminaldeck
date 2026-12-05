@@ -79,7 +79,7 @@ describe('the lock screen', () => {
     }
   })
 
-  it('keeps the focus on the password field when Tab is pressed', async () => {
+  it('keeps keyboard focus on the lock screen while tabbing through its controls', async () => {
     render(<App />)
     await screen.findByRole('button', { name: 'a button behind the lock' })
     useStore.setState({ vaultLocked: true })
@@ -87,7 +87,9 @@ describe('the lock screen', () => {
 
     password.focus()
     await userEvent.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Show password' }))
     await userEvent.tab()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Unlock' }))
 
     /*
      * Weaker than it looks, and kept anyway: jsdom does not enforce inertness,

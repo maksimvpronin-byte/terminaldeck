@@ -3,6 +3,7 @@ import { builtinModules } from 'module'
 import { resolve } from 'path'
 import { defineConfig } from 'electron-vite'
 import react from '@vitejs/plugin-react'
+import { xtermRenderer } from './scripts/xterm-renderer'
 
 const { dependencies } = JSON.parse(readFileSync(resolve('package.json'), 'utf-8'))
 
@@ -41,6 +42,6 @@ export default defineConfig({
         '@renderer': resolve('src/renderer/src')
       }
     },
-    plugins: [react()]
+    plugins: [xtermRenderer(), react()]
   }
 })

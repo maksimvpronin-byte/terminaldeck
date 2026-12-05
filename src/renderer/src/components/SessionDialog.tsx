@@ -492,6 +492,7 @@ export default function SessionDialog({
                   set={setAuth}
                   state={auth}
                   secret={secret}
+                  savedSecret={{ scope: 'session', id: profile.id, field: 'secretRef' }}
                   onSecret={setSecret}
                   forgetSecret={forgetSecret}
                   onForgetSecret={setForgetSecret}
@@ -702,6 +703,7 @@ export default function SessionDialog({
           }
           secret={{
             typed: gatewaySecret,
+            savedSecret: { scope: 'session', id: profile.id, field: 'gatewaySecretRef' },
             onTyped: setGatewaySecret,
             own: ownGatewaySecret,
             forget: forgetGatewaySecret,

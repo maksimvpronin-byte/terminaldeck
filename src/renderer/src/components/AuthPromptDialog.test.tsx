@@ -73,4 +73,28 @@ describe('credential prompts', () => {
     expect(screen.queryByText('me@first')).not.toBeInTheDocument()
     expect(screen.getByText('me@second')).toBeInTheDocument()
   })
+
+  it('reveals only masked answers and starts the next prompt hidden', async () => {
+    const user = userEvent.setup()
+    const { ask, reply } = wire()
+    render(<AuthPromptDialog />)
+    ask({
+      ...question('one', 'me@first'),
+      fields: [
+        { prompt: 'Login', echo: true },
+        { prompt: 'Password', echo: false }
+      ]
+    })
+    ask(question('two', 'me@second'))
+
+    await user.type(screen.getByLabelText('Login'), 'me')
+    await user.type(screen.getByLabelText('Password'), 'secret')
+    await user.click(screen.getByRole('button', { name: 'Show password' }))
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'text')
+    expect(reply).not.toHaveBeenCalled()
+    await user.keyboard('{Enter}')
+    expect(reply).toHaveBeenLastCalledWith('one', ['me', 'secret'])
+    expect(screen.getByLabelText('Password')).toHaveAttribute('type', 'password')
+    expect(screen.getByLabelText('Password')).toHaveValue('')
+  })
 })

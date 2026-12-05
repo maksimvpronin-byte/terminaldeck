@@ -503,6 +503,11 @@ export default function SettingsDialog({
                     </select>
                   </SettingRow>
                   <SwitchRow
+                    label={t('Invert the cell background for the cursor')}
+                    checked={settings.adaptiveCursor}
+                    onChange={(on) => updateSettings({ adaptiveCursor: on })}
+                  />
+                  <SwitchRow
                     label={t('Blinking cursor')}
                     checked={settings.cursorBlink}
                     onChange={(on) => updateSettings({ cursorBlink: on })}

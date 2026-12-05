@@ -34,6 +34,7 @@ import type {
   RdpView
 } from '../shared/types'
 import type { RemoteStats } from '../shared/remoteStats'
+import type { SavedSecretTarget } from '../shared/savedSecret'
 
 /**
  * The far end's pointer: the image it wants shown, or that it wants none.
@@ -56,7 +57,9 @@ const api = {
     lock: (): Promise<VaultStatus> => ipcRenderer.invoke(IPC.vaultLock),
     lockAfter: (minutes: number): Promise<void> => ipcRenderer.invoke(IPC.vaultLockAfter, minutes),
     changePassword: (current: string, next: string): Promise<{ ok: boolean; error?: string }> =>
-      ipcRenderer.invoke(IPC.vaultChangePassword, current, next)
+      ipcRenderer.invoke(IPC.vaultChangePassword, current, next),
+    revealSavedSecret: (target: SavedSecretTarget): Promise<string | undefined> =>
+      ipcRenderer.invoke(IPC.vaultRevealSavedSecret, target)
   },
   knownHosts: {
     list: (): Promise<Array<{ host: string; fingerprint: string }>> =>
@@ -174,7 +177,7 @@ const api = {
   },
   /**
    * Logins saved on their own, offered to any host at the moment of connecting.
-   * Metadata only in both directions — the password goes in and stays in.
+   * Listing accounts returns metadata only.
    */
   credentials: {
     list: (): Promise<Credential[]> => ipcRenderer.invoke(IPC.credentialsList),
@@ -285,7 +288,7 @@ const api = {
     login: (
       sessionId: string,
       credentialId?: string
-    ): Promise<{ username: string; hasPassword: boolean }> =>
+    ): Promise<{ username: string; hasPassword: boolean; account?: string }> =>
       ipcRenderer.invoke(IPC.rdpLogin, sessionId, credentialId),
     /**
      * Opens a desktop, drawn by a client in a process of its own.

@@ -64,6 +64,7 @@ export default function InventoryOverrideDialog({
   onClose
 }: Props): JSX.Element {
   const fromGit = scope === 'gitFolder'
+  const secretScope = fromGit ? 'gitFolderOverride' : 'inventoryOverride'
   const existing = useStore((s) =>
     (fromGit ? s.gitFolderOverrides : s.inventoryOverrides).find((o) => o.nodeId === given.id)
   )
@@ -216,7 +217,11 @@ export default function InventoryOverrideDialog({
     secretHint:
       auth.ownSecret && !forgetSecret
         ? t('(saved here, and it overrides the inventory)')
-        : t('(leave blank to keep the current one)'),
+        : auth.inventoryAccount
+          ? t('(blank takes the password from the account {name})', {
+              name: auth.inventoryAccount.name
+            })
+          : t('(leave blank to keep the current one)'),
     self: t('this host'),
     held: t(
       'This password is kept locally for this host alone, so nothing set on a group above it is used.'
@@ -428,6 +433,7 @@ export default function InventoryOverrideDialog({
                   set={setAuth}
                   state={auth}
                   secret={secret}
+                  savedSecret={{ scope: secretScope, id: node.id, field: 'secretRef' }}
                   onSecret={setSecret}
                   forgetSecret={forgetSecret}
                   onForgetSecret={setForgetSecret}
@@ -553,6 +559,7 @@ export default function InventoryOverrideDialog({
             inheritToggle={{ label: t('Inherit desktop settings from the inventory groups') }}
             secret={{
               typed: gatewaySecret,
+              savedSecret: { scope: secretScope, id: node.id, field: 'gatewaySecretRef' },
               onTyped: setGatewaySecret,
               own: isSet(override.gatewaySecretRef),
               forget: forgetGatewaySecret,

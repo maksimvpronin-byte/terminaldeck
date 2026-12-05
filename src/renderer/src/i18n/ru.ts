@@ -374,6 +374,7 @@ export const ru: Record<string, string> = {
   Underline: 'Подчёркивание',
   Bar: 'Полоса',
   'Blinking cursor': 'Мигающий курсор',
+  'Invert the cell background for the cursor': 'Цвет курсора в негативе фона',
   'Copy to clipboard as soon as text is selected': 'Копировать в буфер сразу при выделении текста',
   'Take the selection away when something else is copied':
     'Снимать выделение, когда скопировано что-то другое',
@@ -722,6 +723,10 @@ export const ru: Record<string, string> = {
   'Password for': 'Пароль для',
   'No password is saved for this host. Save one in its dialog to stop being asked.':
     'Для этого хоста пароль не сохранён. Сохраните его в диалоге хоста, чтобы больше не спрашивали.',
+  'No password is saved in the account {name}. Save it under Settings → Accounts to stop being asked.':
+    'В учётной записи {name} пароль не сохранён. Сохраните его в «Настройки → Учётные записи», чтобы больше не спрашивали.',
+  'Save it in the account {name} under Settings → Accounts to stop being asked.':
+    'Сохраните его в учётной записи {name} в «Настройки → Учётные записи», чтобы больше не спрашивали.',
   'Connecting to': 'Подключение к',
   'Connecting…': 'Подключение…',
   'Workspace {n}': 'Рабочая область {n}',
@@ -817,8 +822,9 @@ export const ru: Record<string, string> = {
   'Untouched means no typing, no pointer and no scrolling anywhere in the window, a terminal included. Locking closes nothing: sessions stay open and keep running, and the vault stops answering for stored passwords until the master password is given again.':
     'Бездействие — это отсутствие набора, движения мыши и прокрутки во всём окне, включая терминал. Блокировка ничего не закрывает: сессии остаются открытыми и продолжают работать, а хранилище перестаёт выдавать сохранённые пароли, пока не введён мастер-пароль.',
   'Show password': 'Показать пароль',
-  'The eye in a master password field shows what was typed, until pressed again':
-    'Глаз в поле мастер-пароля показывает набранное, пока его не нажмут ещё раз',
+  'Could not show the saved password.': 'Не удалось показать сохранённый пароль.',
+  'The eye in a password field shows the typed or saved value until pressed again':
+    'Значок глаза показывает введённый или сохранённый пароль. Повторное нажатие скрывает текст.',
   'Hide password': 'Скрыть пароль',
   'Master password': 'Мастер-пароль',
   'Every stored secret is re-encrypted under the new password. Nothing is lost, and the password itself is never written to disk.':
@@ -1202,8 +1208,12 @@ export const ru: Record<string, string> = {
     'Правый клик по Windows-хосту → «Подключиться в режиме консоли» открывает сессию /admin',
   Accounts: 'Учётные записи',
   'Saved accounts': 'Сохранённые учётные записи',
-  'Logins kept on their own, so a host can be reached as somebody else without being edited. Right-click a host and choose “Connect as…” to use one; nothing here changes what a host connects as by default.':
-    'Логины сами по себе: к хосту можно подключиться под другим пользователем, не изменяя сам хост. Нажмите на хост правой кнопкой и выберите «Подключиться с помощью другой учётной записи…». Ничто здесь не меняет то, под кем хост подключается по умолчанию.',
+  'Logins kept on their own, so a host can be reached as somebody else without being edited: right-click a host and choose “Connect as…”. A host signs in with one by default only when its dialog or a group above it picks one.':
+    'Логины сами по себе: к хосту можно подключиться под другим пользователем, не изменяя сам хост, — нажмите на хост правой кнопкой и выберите «Подключиться с помощью другой учётной записи…». По умолчанию хост входит под учётной записью, только если её выбрали в его диалоге или в группе над ним.',
+  'A sync adds one for each login an inventory states, marked as from the inventory: type its password once, and every inventory host that signs in as that login with no password of its own uses it.':
+    'Синхронизация добавляет по записи на каждый логин из инвентаря, с пометкой «из инвентаря»: введите пароль один раз, и его возьмёт каждый хост инвентаря, который входит под этим логином и не хранит своего пароля.',
+  'Made by a sync for a login an inventory states. Its hosts take only the password from here, so the username and the method stay as they are.':
+    'Создана синхронизацией для логина из инвентаря. Хосты берут отсюда только пароль, поэтому имя пользователя и способ входа не меняются.',
   'No accounts saved yet.': 'Учётных записей пока нет.',
   'asks for the password': 'пароль спрашивается при подключении',
   'Add an account': 'Добавить учётную запись',
@@ -1417,8 +1427,14 @@ export const ru: Record<string, string> = {
     'group_vars и host_vars побеждают переменные, записанные в самом инвентаре',
   'ansible_ssh_user and the other ansible_ssh_* spellings win over the plain ones':
     'ansible_ssh_user и другие написания ansible_ssh_* побеждают обычные',
-  'A Jinja template or a vault value is skipped, and the setting is inherited instead':
-    'Шаблон Jinja или значение vault пропускаются, и настройка наследуется',
+  '{{ whoami }} in a login or key path is your account on this machine':
+    '{{ whoami }} в логине или пути к ключу — ваша учётная запись на этой машине',
+  "lookup('env', 'USER') or 'USERNAME' means the same, and | lower lowers it":
+    "lookup('env', 'USER') или 'USERNAME' значат то же, а | lower переводит в нижний регистр",
+  'Quote a value that starts with {{, or the file is not read at all':
+    'Значение, начинающееся с {{, берите в кавычки, иначе файл не прочитается вовсе',
+  'Any other Jinja template or a vault value is skipped, and the setting is inherited instead':
+    'Другие шаблоны Jinja и значения vault пропускаются, и настройка наследуется',
   'A host’s own vars written in several files come from the one read last':
     'Собственные переменные хоста, записанные в нескольких файлах, берутся из прочитанного последним',
   'So are those of a group left out, and the dialog names those groups too':
@@ -1498,6 +1514,20 @@ export const ru: Record<string, string> = {
   '(leave blank to keep or inherit)': '(оставьте пустым, чтобы сохранить или унаследовать)',
   '(saved here, and it overrides the inventory)': '(сохранён здесь и перебивает inventory)',
   '(leave blank to keep the current one)': '(оставьте пустым, чтобы сохранить текущий)',
+  'A sync adds one for each login an inventory signs in with by password, marked “from the inventory”':
+    'Синхронизация добавляет запись на каждый логин, под которым инвентарь входит по паролю, с пометкой «из инвентаря»',
+  'Type its password once, and every inventory host signing in as that login uses it':
+    'Введите её пароль один раз — его возьмёт каждый хост инвентаря, входящий под этим логином',
+  'Only the password is taken: who signs in and how stay as the inventory says':
+    'Берётся только пароль: под кем и как входить, по-прежнему решает инвентарь',
+  'A password saved on the host or on a group above it still wins':
+    'Пароль, сохранённый на хосте или на группе над ним, по-прежнему важнее',
+  'Deleted, it comes back empty on the next sync while the inventory names its login':
+    'Удалённая запись вернётся пустой при следующей синхронизации, пока инвентарь называет её логин',
+  'Each login it states for a password gets a saved account to keep that password in':
+    'Для каждого логина, под которым он входит по паролю, заводится учётная запись, где этот пароль хранится',
+  '(blank takes the password from the account {name})':
+    '(пустое поле — пароль из учётной записи {name})',
   // Where an inherited look comes from, and the verbs for a selection of hosts.
   'the group {name}': 'группы «{name}»',
   Tile: 'Плиткой',

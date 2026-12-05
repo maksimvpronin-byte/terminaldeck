@@ -90,33 +90,48 @@ label {
 
 /* A password field with its eye inside the right end: the field keeps its
    full width, and the text stops short of the eye rather than under it. */
+.password-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.form-row > .password-field {
+  flex: 1;
+}
 .password-input {
   position: relative;
   display: flex;
+  width: 100%;
+  min-width: 0;
 }
 .password-input input {
   flex: 1;
   min-width: 0;
-  padding-right: 28px;
+  padding-inline-end: 32px;
 }
 .password-input .password-eye {
   position: absolute;
   top: 50%;
-  right: 3px;
+  inset-inline-end: 3px;
   transform: translateY(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
+  width: 26px;
   height: 22px;
   padding: 0;
   color: var(--text-dim);
   background: transparent;
   border: 0;
 }
-.password-input .password-eye:hover {
-  color: var(--text);
-  background: transparent;
+.password-input .password-eye:hover:not(:disabled),
+.password-input .password-eye[data-shown] {
+  color: var(--accent);
+  background: var(--bg-2);
+}
+.password-input .password-eye:focus-visible {
+  outline: 1px solid var(--accent);
 }
 
 /* --- gate screens --- */

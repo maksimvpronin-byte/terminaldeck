@@ -193,6 +193,7 @@ function validateDefaults(record: UnknownRecord, path: string): void {
   }
   for (const key of [
     'inheritAuth',
+    'inventoryLogin',
     'agentForward',
     'followTerminalCwd',
     'inheritRdp',
@@ -308,6 +309,7 @@ function validateCredential(value: unknown, path: string): Credential {
   enumField(record, 'authMethod', path, ['password', 'privateKey', 'agent'], true)
   optionalString(record, 'privateKeyPath', path)
   optionalString(record, 'secretRef', path)
+  optionalBoolean(record, 'fromInventory', path)
   requiredNumber(record, 'createdAt', path)
   requiredNumber(record, 'updatedAt', path)
   return record as unknown as Credential

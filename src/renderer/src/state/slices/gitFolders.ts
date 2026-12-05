@@ -57,7 +57,8 @@ export const createGitFoldersSlice: StateCreator<AppState, [], [], GitFoldersSli
       () => window.td.gitFolder.apply(groupId, includedGroups, options),
       () => Promise.all([get().loadGitFolders(), get().loadStore()])
     )
-    await Promise.all([get().loadGitFolders(), get().loadStore()])
+    // Accounts too: taking a repository adds one for each new login it states.
+    await Promise.all([get().loadGitFolders(), get().loadStore(), get().loadCredentials()])
   },
 
   saveGitFolderOverride: async (override, secret, gatewaySecret) => {

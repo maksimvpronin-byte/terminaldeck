@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { traitsOf, type Protocol } from '../../../shared/protocols'
 import type { RdpView } from '../../../shared/types'
 import RemoteScreen, { type ScreenPhase } from './RemoteScreen'
+import PasswordInput from './PasswordInput'
 import { useStore } from '../state/store'
 import { useT } from '../i18n'
 
@@ -111,6 +112,8 @@ export default function GraphicalHost({
   const [password, setPassword] = useState('')
   /** Whether the host has one saved, which decides whether to ask at all. */
   const [hasStoredPassword, setHasStoredPassword] = useState(false)
+  /** The account a password for this login is kept in, when a sync made one. */
+  const [account, setAccount] = useState('')
   /**
    * What the last attempt used, so "Try again" can repeat it without asking
    * again. A password that came from the vault is never here: this end never
@@ -255,6 +258,7 @@ export default function GraphicalHost({
         if (!alive) return
         setUsername(stored.username)
         setHasStoredPassword(stored.hasPassword)
+        setAccount(stored.account ?? '')
         setPhase({ at: 'choosing' })
       })
       .catch((err: Error) => {
@@ -294,6 +298,7 @@ export default function GraphicalHost({
       .then((stored) => {
         setUsername(stored.username)
         setHasStoredPassword(stored.hasPassword)
+        setAccount(stored.account ?? '')
         if (stored.hasPassword) start(undefined)
         else setPhase({ at: 'password' })
       })
@@ -409,14 +414,19 @@ export default function GraphicalHost({
                 {/* A quick desktop has no dialog to save one in. */}
                 {!isQuick && (
                   <p className="settings-note">
-                    {t(
-                      'No password is saved for this host. Save one in its dialog to stop being asked.'
-                    )}
+                    {account
+                      ? t(
+                          'No password is saved in the account {name}. Save it under Settings → Accounts to stop being asked.',
+                          { name: account }
+                        )
+                      : t(
+                          'No password is saved for this host. Save one in its dialog to stop being asked.'
+                        )}
                   </p>
                 )}
-                <input
+                <PasswordInput
                   autoFocus
-                  type="password"
+                  aria-label={t('Password')}
                   placeholder={t('Password')}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}

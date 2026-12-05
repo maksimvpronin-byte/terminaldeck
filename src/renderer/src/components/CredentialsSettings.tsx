@@ -5,6 +5,7 @@ import { useStore } from '../state/store'
 import { useT, type Translate } from '../i18n'
 import { confirmAction } from '../confirm'
 import Hint from './Hint'
+import PasswordInput from './PasswordInput'
 import { SettingsGroup } from './SettingsGroup'
 
 /**
@@ -131,7 +132,10 @@ export default function CredentialsSettings(): JSX.Element {
         hint={
           <>
             {t(
-              'Logins kept on their own, so a host can be reached as somebody else without being edited. Right-click a host and choose “Connect as…” to use one; nothing here changes what a host connects as by default.'
+              'Logins kept on their own, so a host can be reached as somebody else without being edited: right-click a host and choose “Connect as…”. A host signs in with one by default only when its dialog or a group above it picks one.'
+            )}{' '}
+            {t(
+              'A sync adds one for each login an inventory states, marked as from the inventory: type its password once, and every inventory host that signs in as that login with no password of its own uses it.'
             )}{' '}
             {t(
               'Accounts are stored the way hosts are: the file holds a name and a reference, and the password itself lives in the vault. They travel with a backup export, and their passwords only when credentials are included in it.'
@@ -150,6 +154,7 @@ export default function CredentialsSettings(): JSX.Element {
                 {credential.authMethod !== 'agent' && !credential.secretRef && (
                   <> · {t('asks for the password')}</>
                 )}
+                {credential.fromInventory && <> · {t('from the inventory')}</>}
               </div>
               <div className="credential-actions">
                 <button onClick={() => edit(credential)}>{t('Edit')}</button>
@@ -173,6 +178,16 @@ export default function CredentialsSettings(): JSX.Element {
       {draft && (
         <SettingsGroup title={isNew ? t('New account') : t('Edit account')}>
           <div className="settings-group-form">
+            {/* The login is what ties it to the inventory's hosts, and the
+                password is all they take from it: a login changed here would be
+                an account no host uses, and the inventory's added again. */}
+            {draft.fromInventory && (
+              <p className="settings-note">
+                {t(
+                  'Made by a sync for a login an inventory states. Its hosts take only the password from here, so the username and the method stay as they are.'
+                )}
+              </p>
+            )}
             <div className="form-row">
               <label style={{ flex: 1 }}>
                 <Hint label={t('Name')}>
@@ -186,7 +201,11 @@ export default function CredentialsSettings(): JSX.Element {
                     'Sent as typed. Either Windows spelling works — a NetBIOS domain and account, or a user principal name — and each is carried across the way the far end expects.'
                   )}
                 </Hint>
-                <input value={draft.username} onChange={(e) => set('username', e.target.value)} />
+                <input
+                  value={draft.username}
+                  readOnly={draft.fromInventory}
+                  onChange={(e) => set('username', e.target.value)}
+                />
               </label>
             </div>
 
@@ -194,6 +213,7 @@ export default function CredentialsSettings(): JSX.Element {
               {t('Auth method')}
               <select
                 value={draft.authMethod}
+                disabled={draft.fromInventory}
                 onChange={(e) => set('authMethod', e.target.value as AuthMethod)}
               >
                 <option value="password">{t('Password')}</option>
@@ -215,10 +235,17 @@ export default function CredentialsSettings(): JSX.Element {
             )}
 
             {draft.authMethod !== 'agent' && (
-              <label>
-                {draft.authMethod === 'password' ? t('Password') : t('Passphrase')}
-                <input type="password" value={secret} onChange={(e) => setSecret(e.target.value)} />
-              </label>
+              <PasswordInput
+                key={`${draft.id}:${draft.authMethod}`}
+                label={draft.authMethod === 'password' ? t('Password') : t('Passphrase')}
+                savedSecret={
+                  draft.secretRef && !forget
+                    ? { scope: 'credential', id: draft.id, field: 'secretRef' }
+                    : undefined
+                }
+                value={secret}
+                onChange={(e) => setSecret(e.target.value)}
+              />
             )}
 
             {/* Saving nothing here is a deliberate way to keep an account: the

@@ -785,6 +785,19 @@ const CHAPTERS: Chapter[] = [
               },
               { what: 'The jump hosts on the way are still reached as they are configured to be' },
               { what: 'Works the same for a desktop and for an inventory host' },
+              {
+                what: 'A sync adds one for each login an inventory signs in with by password, marked “from the inventory”'
+              },
+              {
+                what: 'Type its password once, and every inventory host signing in as that login uses it'
+              },
+              {
+                what: 'Only the password is taken: who signs in and how stay as the inventory says'
+              },
+              { what: 'A password saved on the host or on a group above it still wins' },
+              {
+                what: 'Deleted, it comes back empty on the next sync while the inventory names its login'
+              },
               { what: 'Passwords live in the vault, exactly as a host’s does' },
               {
                 what: 'Accounts travel with a backup; their passwords only if credentials are included'
@@ -804,7 +817,7 @@ const CHAPTERS: Chapter[] = [
                 what: 'Lock the vault; it also locks itself after the delay set in Settings → Security'
               },
               {
-                what: 'The eye in a master password field shows what was typed, until pressed again'
+                what: 'The eye in a password field shows the typed or saved value until pressed again'
               },
               {
                 what: 'A locked app opens nothing new: no session, no desktop, no remote file listing'
@@ -882,10 +895,21 @@ const CHAPTERS: Chapter[] = [
                 what: 'ansible_ssh_user and the other ansible_ssh_* spellings win over the plain ones'
               },
               {
-                what: 'A Jinja template or a vault value is skipped, and the setting is inherited instead'
+                what: '{{ whoami }} in a login or key path is your account on this machine',
+                example: `all:
+  vars:
+    ansible_user: "{{ whoami }}_adm"`
+              },
+              { what: "lookup('env', 'USER') or 'USERNAME' means the same, and | lower lowers it" },
+              { what: 'Quote a value that starts with {{, or the file is not read at all' },
+              {
+                what: 'Any other Jinja template or a vault value is skipped, and the setting is inherited instead'
               },
               { what: 'A host’s own vars written in several files come from the one read last' },
               { what: 'Credentials set on the repository are inherited by every host in it' },
+              {
+                what: 'Each login it states for a password gets a saved account to keep that password in'
+              },
               { what: 'A source follows one branch — empty means the default, usually main' },
               { what: 'The line under a repository states the branch, revision and what was read' },
               { what: 'Work on another branch will not appear until you name it or merge it' },

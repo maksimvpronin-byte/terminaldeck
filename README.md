@@ -53,6 +53,13 @@ sequential and retain the conflict dialog.
   group or a host, `ansible_ssh_user`, `ansible_ssh_port` and the other `ansible_ssh_*` spellings
   beat the plain ones, as they do in Ansible. One step of Ansible's precedence is still not taken — any group's `group_vars` beating
   any other group's inline vars — and where that matters, set the host's own local override
+- **A login can name whoever is connecting**: `ansible_user: "{{ whoami }}_adm"` signs each person
+  in as their own account on this machine, without the domain, with `_adm` after it, so one
+  inventory serves a whole team of admins. `{{ lookup('env', 'USER') }}` and `'USERNAME'` mean the
+  same, `| lower` lowers the name, and a key path may ask for it too. Nothing is run —
+  `lookup('pipe', …)` is not — and any other Jinja template or vault value is skipped, the setting
+  inherited instead. A value that starts with `{{` must be quoted, as Ansible requires, or the
+  file is not read at all
 - A source follows **one branch** — the default one unless you name another — and the line under
   it states that branch, the revision, the host and group counts, and the files it read, so a
   sync that quietly followed the wrong branch or missed a file is visible rather than puzzling
@@ -131,10 +138,9 @@ the hosts it brings in stand in the tree beside the ones you saved by hand.
 
 ### Credentials
 
-- An **eye in every master password field** — creating the vault, unlocking it, changing the
-  password — shows what was typed, so a long password typed blind can be checked rather than
-  cleared and typed again. It is reached with the mouse, not Tab, so Tab still goes straight to
-  the button
+- The **eye inside every password and passphrase field** shows what you typed or the value
+  saved for that field. Press it again to hide the text. You can also reach the eye with Tab
+  and activate it with Space
 - Encrypted local vault (AES-256-GCM, master password via scrypt), with a lock button, `⌘L`,
   and an idle auto-lock whose delay is set in Settings → Security — fifteen minutes by default,
   anything from a minute to eight hours, and able to be turned off entirely, since the right
@@ -176,6 +182,15 @@ the hosts it brings in stand in the tree beside the ones you saved by hand.
   An account with no password saved is a deliberate arrangement rather than an incomplete one: the
   name and the login are remembered and the password is asked for each time. Works for desktops as
   well as shells, and passwords live in the vault exactly as a host's do
+- **An account for each inventory login**: a sync adds one, marked *from the inventory*, for every
+  login an inventory signs in with by password — `ansible_user: devops` is an account `devops`.
+  Type its password there once, and every inventory host that signs in as that login with no
+  password of its own uses it; the password prompt and the host's local settings name the account
+  so it can be found. Only the password is taken: who signs in and how stay as the inventory says,
+  so a host with a key, an account of its own, or a password saved on it or a group above it is
+  left as it was, and a saved host that happens to share the login is never offered it. Such an
+  account's username and method are fixed; one deleted comes back, empty, on the next sync while an
+  inventory still names its login
 - Import hosts from `~/.ssh/config`, including `ProxyJump` links, with what `Host *` and other
   pattern blocks give them, as `ssh -G` reads it. A login or port a `ProxyJump` entry names has to
   be the jump host's own; a saved one that logs in otherwise is reported, and nothing imported

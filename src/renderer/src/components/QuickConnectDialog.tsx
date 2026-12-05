@@ -3,6 +3,7 @@ import type { AuthMethod, QuickConnectParams } from '../../../shared/types'
 import { PROTOCOLS, traitsOf, type Protocol } from '../../../shared/protocols'
 import { useStore } from '../state/store'
 import ModalBackdrop from './ModalBackdrop'
+import PasswordInput from './PasswordInput'
 import { useT } from '../i18n'
 
 export default function QuickConnectDialog({ onClose }: { onClose: () => void }): JSX.Element {
@@ -109,16 +110,14 @@ export default function QuickConnectDialog({ onClose }: { onClose: () => void })
           </label>
         )}
         {(isRdp || authMethod === 'password') && (
-          <label>
-            {t('Password')}
-            <input
-              type="password"
-              value={password}
-              placeholder={isRdp ? t('Leave empty to type it when the desktop opens') : undefined}
-              onChange={(e) => setPassword(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && connect()}
-            />
-          </label>
+          <PasswordInput
+            key={protocol}
+            label={t('Password')}
+            value={password}
+            placeholder={isRdp ? t('Leave empty to type it when the desktop opens') : undefined}
+            onChange={(e) => setPassword(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && connect()}
+          />
         )}
         {!isRdp && authMethod === 'privateKey' && (
           <>
@@ -131,14 +130,11 @@ export default function QuickConnectDialog({ onClose }: { onClose: () => void })
                 {t('Browse…')}
               </button>
             </div>
-            <label>
-              {t('Passphrase')}
-              <input
-                type="password"
-                value={passphrase}
-                onChange={(e) => setPassphrase(e.target.value)}
-              />
-            </label>
+            <PasswordInput
+              label={t('Passphrase')}
+              value={passphrase}
+              onChange={(e) => setPassphrase(e.target.value)}
+            />
           </>
         )}
         {error && <span className="error-text">{error}</span>}

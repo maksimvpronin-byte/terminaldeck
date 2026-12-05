@@ -38,6 +38,10 @@ export function applyOverride<T extends object, O extends { nodeId: string }>(
  */
 export function layerOver<T extends object>(node: T, patch: object): T {
   const merged: T = { ...node, ...withoutBlanks(patch) }
+  const stated = patch as { protocol?: Protocol; port?: unknown; username?: unknown }
+  // The marker belongs to the username supplied by the inventory.
+  if (isSet(stated.username)) delete (merged as { inventoryLogin?: boolean }).inventoryLogin
+
   /*
    * A repository's port belongs to the protocol the repository named. A host
    * the inventory calls SSH carries its ansible_port — WinRM's 5985 on a
@@ -46,7 +50,6 @@ export function layerOver<T extends object>(node: T, patch: object): T {
    * the override states a port of its own, a switched host drops the one it
    * came with and takes its new protocol's default.
    */
-  const stated = patch as { protocol?: Protocol; port?: unknown }
   const switched =
     isSet(stated.protocol) && protocolOf(stated) !== protocolOf(node as { protocol?: Protocol })
   if (switched && !isSet(stated.port)) delete (merged as { port?: unknown }).port

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from 'fs'
-import { tmpdir } from 'os'
+import { tmpdir, userInfo } from 'os'
 import { dirname, join } from 'path'
 import { readInventory } from './readInventory'
 import { reallyInsideCheckout } from './checkout'
@@ -35,6 +35,28 @@ describe('inventory worker parsing', () => {
       // In Ansible's order, whichever file named the group first.
       expect(result.memberships[result.hosts[0].id]).toEqual(['git:repo:g:dev', 'git:repo:g:prod'])
       expect(result.files).toHaveLength(2)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('fills a login that asks who is connecting with this machine’s account', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'td-inventory-'))
+    try {
+      writeFileSync(
+        join(dir, 'hosts.yml'),
+        'all:\n  vars:\n    ansible_user: "{{ whoami }}_adm"\n  hosts:\n    h: {}\n'
+      )
+      const result = readInventory({
+        dir,
+        paths: ['hosts.yml'],
+        sourceId: 'repo',
+        prefix: 'inv',
+        rootId: 'root'
+      })
+      expect(result.groups.find((g) => g.name === 'all')!.username).toBe(
+        `${userInfo().username}_adm`
+      )
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }
