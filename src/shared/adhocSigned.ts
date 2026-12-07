@@ -12,23 +12,21 @@
  * Contents/Resources afterwards breaks the very seal it is reporting.
  */
 export const ADHOC_MARKER = 'adhoc-signed'
+export const MSI_MARKER = 'msi-install'
 
 /**
  * Whether a build can install an update over itself.
  *
- * Two cannot. An ad-hoc signed Mac build, for the reason above. And the
- * portable Windows build: what the updater downloads and runs is the NSIS
- * installer, which installs a copy of its own elsewhere and leaves the
- * portable file as it was — started again, it was the old version, offering
- * the same update. Otherwise an unsigned update installs perfectly well on
- * Windows and Linux; SmartScreen complains about the installer, which is a
- * different conversation and not this one.
+ * Ad-hoc signed Mac builds must be replaced by hand. On Windows the updater
+ * runs NSIS, so portable copies and Windows Installer installations also
+ * need a download in their own format.
  */
 export function canReplaceItself(
   platform: string,
   adhocSigned: boolean,
-  portable = false
+  portable = false,
+  msiInstalled = false
 ): boolean {
-  if (portable) return false
+  if (portable || msiInstalled) return false
   return platform !== 'darwin' || !adhocSigned
 }

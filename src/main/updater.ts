@@ -2,8 +2,8 @@ import { BrowserWindow, ipcMain, shell } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import { is } from '@electron-toolkit/utils'
 import { existsSync } from 'fs'
-import { join } from 'path'
-import { ADHOC_MARKER, canReplaceItself } from '../shared/adhocSigned'
+import { dirname, join } from 'path'
+import { ADHOC_MARKER, MSI_MARKER, canReplaceItself } from '../shared/adhocSigned'
 import { IPC } from '../shared/ipc-channels'
 import { overtaken, stateForRelease } from '../shared/updateState'
 import type { UpdateState } from '../shared/types'
@@ -36,7 +36,8 @@ function selfUpdating(): boolean {
     process.platform,
     existsSync(join(process.resourcesPath, ADHOC_MARKER)),
     // Set by electron-builder's portable launcher, and by nothing else.
-    Boolean(process.env.PORTABLE_EXECUTABLE_FILE)
+    Boolean(process.env.PORTABLE_EXECUTABLE_FILE),
+    process.platform === 'win32' && existsSync(join(dirname(process.execPath), MSI_MARKER))
   )
 }
 
@@ -99,6 +100,7 @@ export function registerUpdater(win: BrowserWindow): void {
   })
 
   ipcMain.handle(IPC.updateInstall, () => {
+    if (!selfUpdating()) throw new Error('This build cannot install an update over itself')
     // Quits the app and relaunches into the new version. Silent, because the
     // installer is not one-click: run visibly it walks through its whole wizard
     // again — folder, options, Finish — for what is an update, not an install.
@@ -112,7 +114,7 @@ export function registerUpdater(win: BrowserWindow): void {
 
   // Downloads are explicit: an SSH client should not restart itself mid-session.
   autoUpdater.autoDownload = false
-  autoUpdater.autoInstallOnAppQuit = true
+  autoUpdater.autoInstallOnAppQuit = selfUpdating()
 
   autoUpdater.on('update-available', (info) => {
     // A newer release than the one downloaded and waiting: fetched straight

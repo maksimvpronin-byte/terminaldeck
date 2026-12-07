@@ -6,6 +6,14 @@ publishes a release — see [Releasing](README.md#releasing). Bumping one withou
 the other produces a version nobody can install, which is how 0.1.10 through
 0.3.2 came to be written and never released: no tag, so no build ever ran.
 
+## 0.34.2
+
+### Added
+
+- **Windows x64 MSI installer** supports machine-wide and unattended deployment.
+  MSI installations can check for new releases and open the download page.
+  Deploy a newer MSI to upgrade them.
+
 ## 0.34.0
 
 ### Added

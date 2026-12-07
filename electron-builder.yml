@@ -4,6 +4,7 @@ appId: com.terminaldeck.app
 # for why an unsigned build does not merely warn on Apple Silicon, it refuses to
 # start, and is reported as a damaged download.
 afterPack: resources/adhoc-sign.js
+msiProjectCreated: resources/mark-msi-install.js
 productName: TerminalDeck
 publish:
   provider: github
@@ -91,6 +92,8 @@ win:
       arch: [x64]
     - target: portable
       arch: [x64]
+    - target: msi
+      arch: [x64]
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
@@ -107,6 +110,10 @@ nsis:
   artifactName: ${productName}-Setup-${version}.${ext}
 portable:
   artifactName: ${productName}-${version}.${ext}
+msi:
+  artifactName: ${productName}-Setup-${version}-${arch}.${ext}
+  perMachine: true
+  runAfterFinish: false
 linux:
   icon: resources/icon.png
   target:

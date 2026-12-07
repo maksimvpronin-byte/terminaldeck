@@ -33,3 +33,7 @@ it('leaves the portable Windows build to be replaced by hand', () => {
   expect(canReplaceItself('win32', false, true)).toBe(false)
   expect(canReplaceItself('win32', false, false)).toBe(true)
 })
+
+it('offers a download instead of an NSIS update for MSI installations', () => {
+  expect(canReplaceItself('win32', false, false, true)).toBe(false)
+})

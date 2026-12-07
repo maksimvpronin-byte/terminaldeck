@@ -127,11 +127,15 @@ function verifyPackaging() {
     /^afterPack:\s*resources\/adhoc-sign\.js\s*$/m.test(builder),
     'electron-builder.yml must keep the afterPack hook that signs the bundle ad-hoc'
   )
+  assert(
+    /^msiProjectCreated: *resources\/mark-msi-install\.js *$/m.test(builder),
+    'electron-builder.yml must mark MSI installations for manual updates'
+  )
 
   // A name with a space in it is a name GitHub rewrites on upload, and the
   // update metadata keeps the hyphenated form: that mismatch is a 404 for every
   // Windows update.
-  for (const target of ['nsis', 'portable']) {
+  for (const target of ['nsis', 'portable', 'msi']) {
     const section = new RegExp(`^${target}:\\n(?:[ \\t]+.*\\n|\\n)*`, 'm').exec(builder)
     assert(section, `electron-builder.yml has no ${target} section`)
     const name = /artifactName:\s*(.+)/.exec(section[0])
@@ -156,6 +160,7 @@ function verifyPackaging() {
  */
 function verifyWorkflow() {
   const workflow = read('.github/workflows/release.yml')
+  assert(/^ +dist\/\*\.msi *$/m.test(workflow), 'The build jobs must upload the MSI artifact')
   assert(
     /npm run \$\{\{ matrix\.script \}\} -- --publish never/.test(workflow),
     'The build jobs must package with --publish never; publishing from the matrix drafts one release per publisher'
@@ -176,8 +181,9 @@ function verifyWorkflow() {
 const KINDS = [
   { what: 'macOS disk image', match: /\.dmg$/ },
   { what: 'macOS zip (the updater reads this one)', match: /-mac\.zip$/ },
-  { what: 'Windows installer', match: /-Setup-[\d.]+\.exe$/ },
+  { what: 'Windows NSIS installer', match: /-Setup-[\d.]+\.exe$/ },
   { what: 'Windows portable', match: /^(?!.*Setup)[^/]*\.exe$/ },
+  { what: 'Windows MSI installer', match: /-Setup-[\d.]+-x64\.msi$/ },
   { what: 'Linux AppImage', match: /\.AppImage$/ },
   { what: 'Linux package', match: /\.deb$/ },
   { what: 'Windows update metadata', match: /^latest\.yml$/ },
@@ -229,6 +235,10 @@ function verifyPayload(directory, version) {
     const names = [...text.matchAll(/^\s*(?:-\s*url|path):\s*(.+)\s*$/gm)].map((m) => m[1].trim())
     assert(names.length > 0, `${metadata} names no file at all`)
     for (const name of names) {
+      assert(
+        metadata !== 'latest.yml' || !name.endsWith('.msi'),
+        `Windows update metadata must reference the NSIS installer: found ${name}`
+      )
       assert(
         files.includes(name),
         `${metadata} points at ${name}, which is not in the release; the update would fail on a 404`

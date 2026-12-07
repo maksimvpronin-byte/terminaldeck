@@ -830,14 +830,18 @@ worth having when something is wrong and it is not clear which side is at fault:
 real host with the same code and no application around it. Packaging never includes it, so it is
 `npm run build:freerdp:mac` on its own that wants them.
 
-**Windows** — produces an NSIS installer and a portable `.exe` for x64. Needs Visual Studio with
-the C++ workload — 2017 or newer, whichever is installed — plus Git on `PATH`. CMake on `PATH` is
-used if there is one, otherwise the copy the C++ workload installs:
+**Windows** — produces an NSIS installer, a portable `.exe` and a per-machine MSI installer for
+x64. Needs Visual Studio with the C++ workload — 2017 or newer, whichever is installed — plus Git
+on `PATH`. CMake on `PATH` is used if there is one, otherwise the copy the C++ workload installs:
 
 ```
 npm install
 npm run build:win
 ```
+
+For unattended deployment, run `msiexec /i TerminalDeck-Setup-<version>-x64.msi /qn` with
+administrator privileges. Deploy a newer MSI to update those installations. The app can still
+check for releases and open the downloads page.
 
 The libraries come from vcpkg rather than Homebrew. Set `VCPKG_ROOT` to an existing one, or the
 script fetches its own into `resources/freerdp/vcpkg/`.
