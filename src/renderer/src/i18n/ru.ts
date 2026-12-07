@@ -439,6 +439,42 @@ export const ru: Record<string, string> = {
   'Each in its own tab, in the current workspace':
     'Каждый в своей вкладке, в текущей рабочей области',
   'Import from ~/.ssh/config': 'Импорт из ~/.ssh/config',
+  'Import hosts': 'Импорт хостов',
+  'Import from mRemoteNG XML': 'Импорт из mRemoteNG XML',
+  'Import SSH and RDP hosts with their folders.': 'Импортируйте SSH- и RDP-хосты вместе с папками.',
+  'Import passwords into the TerminalDeck vault': 'Импортировать пароли в хранилище TerminalDeck',
+  'mRemoteNG export password': 'Пароль экспорта mRemoteNG',
+  'Leave blank if you used the default mRemoteNG password.':
+    'Оставьте поле пустым, если использовали пароль mRemoteNG по умолчанию.',
+  'Add missing passwords': 'Добавить отсутствующие пароли',
+  'Passwords saved in the vault: {count}': 'Сохранено паролей в хранилище: {count}',
+  'Unlock the TerminalDeck vault to import passwords.':
+    'Разблокируйте хранилище TerminalDeck, чтобы импортировать пароли.',
+  'This mRemoteNG password encryption format is not supported.':
+    'Этот формат шифрования паролей mRemoteNG не поддерживается.',
+  'Could not open the mRemoteNG passwords. Check the export password and file.':
+    'Не удалось прочитать пароли mRemoteNG. Проверьте пароль и файл экспорта.',
+  'Choose XML…': 'Выбрать XML…',
+  'Clear selection': 'Снять выделение',
+  'No hosts match the filter.': 'Нет хостов, подходящих под фильтр.',
+  'No new SSH or RDP hosts to import.': 'Нет новых SSH- или RDP-хостов для импорта.',
+  'Already imported: {count}': 'Уже импортировано: {count}',
+  'Skipped unsupported protocols or connection settings: {count}':
+    'Пропущено из-за неподдерживаемых протоколов или настроек: {count}',
+  'Skipped invalid hosts or ports: {count}': 'Пропущено из-за неверных адресов или портов: {count}',
+  'Imported hosts: {count}': 'Импортировано хостов: {count}',
+  'Could not read the mRemoteNG XML file.': 'Не удалось прочитать XML-файл mRemoteNG.',
+  'Could not save the imported hosts.': 'Не удалось сохранить импортированные хосты.',
+  'This file is not a valid mRemoteNG XML export.':
+    'Файл не является корректным XML-экспортом mRemoteNG.',
+  'The mRemoteNG XML file is larger than 32 MB.': 'XML-файл mRemoteNG больше 32 МБ.',
+  'mRemoteNG XML exports with a document type cannot be imported.':
+    'Импорт XML-экспорта mRemoteNG с объявлением типа документа недоступен.',
+  'Export the connections from mRemoteNG without full-file encryption.':
+    'Экспортируйте подключения из mRemoteNG без шифрования всего файла.',
+  'The XML folder hierarchy is too deep.': 'В XML слишком много уровней вложенности папок.',
+  'Choose the XML file again to import it.': 'Выберите XML-файл заново, чтобы импортировать его.',
+  'Invalid connection selection.': 'Некорректный выбор подключений.',
   'Save these hosts as a collection you can reopen later':
     'Сохранить эти хосты набором, чтобы открыть их позже',
   'Close pane (⌘W)': 'Закрыть панель (⌘W)',

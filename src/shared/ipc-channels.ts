@@ -179,6 +179,8 @@ export const IPC = {
 
   // Import
   sshConfigRead: 'import:sshConfig',
+  mRemoteNgPreview: 'import:mRemoteNgPreview',
+  mRemoteNgSave: 'import:mRemoteNgSave',
 
   // Auto-update
   updateGetState: 'update:getState',

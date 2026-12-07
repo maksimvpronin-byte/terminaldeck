@@ -8,14 +8,16 @@
  * book's coverage test cannot see it written anywhere in the renderer.
  *
  * Listing them here is what makes them visible to it. The same test then reads
- * the two files below and checks the list against what they actually say, so a
+ * the sources below and checks the list against what they actually say, so a
  * sentence reworded on one side of the pipe cannot quietly go untranslated on
  * the other.
  */
 export const EXTERNAL_PHRASE_SOURCES = [
   'resources/freerdp/shim/td_rdp.c',
   'src/main/rdp/ClipboardDownload.ts',
-  'src/main/ssh/SSHManager.ts'
+  'src/main/ssh/SSHManager.ts',
+  'src/main/ipc/mRemoteNgImport.ts',
+  'src/main/store/mRemoteNgImport.ts'
 ]
 
 export const EXTERNAL_PHRASES = [
@@ -42,5 +44,15 @@ export const EXTERNAL_PHRASES = [
   'Password',
   'Passphrase required',
   'Passphrase',
-  'Additional authentication'
+  'Additional authentication',
+  // Errors raised while reading or saving an mRemoteNG export.
+  'This file is not a valid mRemoteNG XML export.',
+  'The mRemoteNG XML file is larger than 32 MB.',
+  'mRemoteNG XML exports with a document type cannot be imported.',
+  'Export the connections from mRemoteNG without full-file encryption.',
+  'The XML folder hierarchy is too deep.',
+  'Choose the XML file again to import it.',
+  'Unlock the TerminalDeck vault to import passwords.',
+  'Could not open the mRemoteNG passwords. Check the export password and file.',
+  'Invalid connection selection.'
 ]

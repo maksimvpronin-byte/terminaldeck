@@ -35,6 +35,7 @@ import type {
 } from '../shared/types'
 import type { RemoteStats } from '../shared/remoteStats'
 import type { SavedSecretTarget } from '../shared/savedSecret'
+import type { MRemoteNgImportResult, MRemoteNgPreviewResult } from '../shared/mRemoteNgImport'
 
 /**
  * The far end's pointer: the image it wants shown, or that it wants none.
@@ -573,7 +574,15 @@ const api = {
     pathFor: (file: File): string => webUtils.getPathForFile(file)
   },
   importer: {
-    sshConfigHosts: (): Promise<SshConfigHost[]> => ipcRenderer.invoke(IPC.sshConfigRead)
+    sshConfigHosts: (): Promise<SshConfigHost[]> => ipcRenderer.invoke(IPC.sshConfigRead),
+    previewMRemoteNg: (): Promise<MRemoteNgPreviewResult> =>
+      ipcRenderer.invoke(IPC.mRemoteNgPreview),
+    saveMRemoteNg: (
+      token: string,
+      ids: string[],
+      sourcePassword?: string
+    ): Promise<MRemoteNgImportResult> =>
+      ipcRenderer.invoke(IPC.mRemoteNgSave, token, ids, sourcePassword)
   },
   dialogs: {
     pickPrivateKey: (): Promise<string | undefined> => ipcRenderer.invoke(IPC.dialogPickPrivateKey),

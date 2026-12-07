@@ -133,16 +133,25 @@ export function saveWithSecrets<T extends object, R>(
     set[ref] = secret
   }
 
-  const touchesVault = Object.keys(set).length > 0 || remove.length > 0
+  return saveWithVaultSecrets(set, () => save(item), remove)
+}
+
+/** Writes a batch of vault entries before saving the records that reference them. */
+export function saveWithVaultSecrets<R>(
+  set: Record<string, string>,
+  save: () => R,
+  remove: string[] = []
+): R {
+  const hasNewSecrets = Object.keys(set).length > 0
   // Forgetting while locked drops the reference and leaves the ciphertext: an
   // unreferenced secret is unreachable. Storing one while locked is refused by
   // the vault itself, before anything is saved.
-  if (!touchesVault || (!vault.isUnlocked() && Object.keys(set).length === 0)) return save(item)
+  if (!hasNewSecrets && (!remove.length || !vault.isUnlocked())) return save()
 
   const before = vault.snapshotSecrets()
   vault.changeSecrets(set, remove)
   try {
-    return save(item)
+    return save()
   } catch (err) {
     try {
       vault.restoreSecrets(before)

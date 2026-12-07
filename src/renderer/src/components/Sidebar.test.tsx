@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from 'vitest'
-import { act, createEvent, fireEvent, render, screen } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import Sidebar from './Sidebar'
 import { useStore } from '../state/store'
 import type { SessionGroup, SessionProfile } from '../../../shared/types'
@@ -25,6 +25,69 @@ function rowFor(name: string): HTMLElement {
   if (!row) throw new Error(`no row for ${name}`)
   return row as HTMLElement
 }
+
+it('passes the mRemoteNG password only on opt-in and imports only the checked hosts', async () => {
+  useStore.setState({ groups: [], sessions: [] })
+  const linux = {
+    id: 'linux',
+    name: 'Linux',
+    host: 'shell.example.test',
+    protocol: 'ssh' as const,
+    port: 22,
+    folders: ['Test import']
+  }
+  const win = {
+    id: 'win',
+    name: 'Windows',
+    host: 'desktop.example.test',
+    protocol: 'rdp' as const,
+    port: 3389,
+    folders: ['Test import'],
+    hasPasswords: true
+  }
+  vi.spyOn(window.td.importer, 'previewMRemoteNg').mockResolvedValue({
+    token: 'preview-token',
+    fileName: 'all.xml',
+    hosts: [linux, win],
+    invalid: 0,
+    unsupported: 1,
+    alreadySaved: 0,
+    passwordFormat: 'supported'
+  })
+  const save = vi
+    .spyOn(window.td.importer, 'saveMRemoteNg')
+    .mockResolvedValue({ imported: 1, passwords: 1 })
+  vi.spyOn(window.td.store, 'load').mockResolvedValue({
+    version: 1,
+    groups: [{ id: 'test-import', name: 'Test import', parentId: null }],
+    sessions: [host({ id: win.id, name: win.name, protocol: win.protocol, groupId: 'test-import' })]
+  })
+
+  render(<Sidebar onOpenSnippets={() => {}} onOpenHelp={() => {}} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Import hosts' }))
+  expect(screen.getByRole('button', { name: 'Import from ~/.ssh/config' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Import from mRemoteNG XML' }))
+  const mode = within(screen.getByRole('dialog', { name: 'Import from mRemoteNG XML' }))
+  fireEvent.click(mode.getByRole('button', { name: 'Choose XML…' }))
+  expect(
+    await mode.findByText('Skipped unsupported protocols or connection settings: 1')
+  ).toBeInTheDocument()
+  fireEvent.click(mode.getByRole('checkbox', { name: /Linux/ }))
+  const checkbox = mode.getByRole('checkbox', {
+    name: 'Import passwords into the TerminalDeck vault'
+  })
+  expect(checkbox).not.toBeChecked()
+  expect(mode.queryByLabelText(/mRemoteNG export password/)).not.toBeInTheDocument()
+  fireEvent.click(checkbox)
+  fireEvent.change(mode.getByLabelText(/mRemoteNG export password/), {
+    target: { value: 'test export password' }
+  })
+  fireEvent.click(mode.getByRole('button', { name: 'Import (1)' }))
+  expect(await mode.findByRole('status')).toHaveTextContent('Imported hosts: 1')
+  expect(mode.getByRole('status')).toHaveTextContent('Passwords saved in the vault: 1')
+  expect(save).toHaveBeenCalledWith('preview-token', ['win'], 'test export password')
+  expect(rowFor('Windows')).toBeInTheDocument()
+})
 
 /**
  * The slot in front of a name says what the row is; the colour says which

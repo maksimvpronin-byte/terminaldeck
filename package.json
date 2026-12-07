@@ -1,6 +1,6 @@
 {
   "name": "terminaldeck",
-  "version": "0.34.2",
+  "version": "0.35.0",
   "description": "Cross-platform SSH/SFTP terminal manager (MobaXterm/Royal TSX alternative)",
   "main": "./out/main/index.js",
   "author": "TerminalDeck",
@@ -47,6 +47,7 @@
     "nanoid": "^5.1.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
+    "saxes": "^6.0.0",
     "ssh2": "^1.16.0",
     "yaml": "^2.6.1",
     "zustand": "^4.5.5"

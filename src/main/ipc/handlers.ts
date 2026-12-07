@@ -6,6 +6,7 @@ import { registerLaunchHandlers } from '../launchRequests'
 import { registerAppHandlers } from './app'
 import { registerGitFolderHandlers } from './gitFolders'
 import { registerInventoryHandlers } from './inventory'
+import { registerMRemoteNgImportHandlers } from './mRemoteNgImport'
 import { registerRdpHandlers } from './rdp'
 import { registerSftpHandlers } from './sftp'
 import { registerSshHandlers } from './ssh'
@@ -27,6 +28,7 @@ import { registerVaultHandlers } from './vault'
 export function registerIpcHandlers(): void {
   registerVaultHandlers()
   registerStoreHandlers()
+  registerMRemoteNgImportHandlers()
   registerInventoryHandlers()
   registerGitFolderHandlers()
   registerSshHandlers()

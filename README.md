@@ -194,6 +194,11 @@ the hosts it brings in stand in the tree beside the ones you saved by hand.
 - Import hosts from `~/.ssh/config`, including `ProxyJump` links, with what `Host *` and other
   pattern blocks give them, as `ssh -G` reads it. A login or port a `ProxyJump` entry names has to
   be the jump host's own; a saved one that logs in otherwise is reported, and nothing imported
+- The sidebar’s **Import hosts** menu also opens mRemoteNG XML exports. Preview and select SSH
+  and RDP hosts, then import their folder hierarchy, addresses, ports and logins. For AES-GCM
+  exports, select password import to save host and RD Gateway passwords in the unlocked
+  TerminalDeck vault. Supply the mRemoteNG export password if you set one. Reimporting can fill
+  missing passwords on matching hosts and keeps their saved credentials.
 
 ### Terminals
 

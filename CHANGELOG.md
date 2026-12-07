@@ -6,6 +6,16 @@ publishes a release — see [Releasing](README.md#releasing). Bumping one withou
 the other produces a version nobody can install, which is how 0.1.10 through
 0.3.2 came to be written and never released: no tag, so no build ever ran.
 
+## 0.35.0
+
+### Added
+
+- **Import SSH and RDP hosts from mRemoteNG XML.** Preview and select connections from the
+  sidebar. The import keeps nested folders, addresses, ports and usernames.
+- **Import passwords from AES-GCM mRemoteNG exports** into the unlocked TerminalDeck vault.
+  Use the mRemoteNG export password if you set one. Reimporting can fill missing host and
+  RD Gateway passwords on matching connections while keeping their saved credentials.
+
 ## 0.34.2
 
 ### Added

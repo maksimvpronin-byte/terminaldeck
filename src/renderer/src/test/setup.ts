@@ -76,6 +76,11 @@ if (typeof window !== 'undefined') {
         onState: () => () => undefined
       }),
       dialogs: stub(),
+      importer: stub({
+        sshConfigHosts: () => Promise.resolve([]),
+        previewMRemoteNg: () => Promise.resolve(null),
+        saveMRemoteNg: () => Promise.resolve({ imported: 0, passwords: 0 })
+      }),
       auth: stub({ onPrompt: () => () => undefined, onCancel: () => () => undefined })
     }
   })

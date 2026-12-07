@@ -27,6 +27,7 @@ import { findPane } from '../state/paneTree'
 import { dropSide, dropZone } from '../state/dropZone'
 import SessionDialog from './SessionDialog'
 import QuickConnectDialog from './QuickConnectDialog'
+import ImportMRemoteNgDialog from './ImportMRemoteNgDialog'
 import ImportSshConfigDialog from './ImportSshConfigDialog'
 import GroupDialog from './GroupDialog'
 import GitFolderSyncDialog from './GitFolderSyncDialog'
@@ -208,7 +209,7 @@ export default function Sidebar({
     setEditingSession('new')
   }
   const [showQuickConnect, setShowQuickConnect] = useState(false)
-  const [showImport, setShowImport] = useState(false)
+  const [importSource, setImportSource] = useState<'ssh' | 'mremoteng' | null>(null)
   /** Which page Settings should open on, or null while it is closed. */
   const [settingsTab, setSettingsTab] = useState<SettingsTab | null>(null)
   /** The host being opened several times over, once that has been asked for. */
@@ -1238,7 +1239,25 @@ export default function Sidebar({
             {t('+ Session')}
           </button>
           <button onClick={() => setGroupDialog({ parentId: null })}>{t('+ Group')}</button>
-          <button title={t('Import from ~/.ssh/config')} onClick={() => setShowImport(true)}>
+          <button
+            title={t('Import hosts')}
+            aria-label={t('Import hosts')}
+            onClick={(event) => {
+              event.stopPropagation()
+              const { left, bottom } = event.currentTarget.getBoundingClientRect()
+              setMenu({
+                x: left,
+                y: bottom,
+                items: [
+                  { label: t('Import from ~/.ssh/config'), onSelect: () => setImportSource('ssh') },
+                  {
+                    label: t('Import from mRemoteNG XML'),
+                    onSelect: () => setImportSource('mremoteng')
+                  }
+                ]
+              })
+            }}
+          >
             ⇩
           </button>
         </div>
@@ -1402,7 +1421,10 @@ export default function Sidebar({
         />
       )}
       {showQuickConnect && <QuickConnectDialog onClose={() => setShowQuickConnect(false)} />}
-      {showImport && <ImportSshConfigDialog onClose={() => setShowImport(false)} />}
+      {importSource === 'ssh' && <ImportSshConfigDialog onClose={() => setImportSource(null)} />}
+      {importSource === 'mremoteng' && (
+        <ImportMRemoteNgDialog onClose={() => setImportSource(null)} />
+      )}
       {settingsTab && (
         <SettingsDialog initialTab={settingsTab} onClose={() => setSettingsTab(null)} />
       )}
